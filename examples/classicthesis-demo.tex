@@ -1,0 +1,18 @@
+\documentclass[11pt,a4paper,oneside]{scrreprt}
+\usepackage{classicthesis}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=classicthesis}
+\ifdefined\CustomAccent\definecolor{CTtitle}{RGB}{0,110,100}\fi
+\begin{document}
+\chapter{Scientific figures}
+\section{Radial distribution function}
+The figure below uses the \emph{classicthesis} theme, with the surrounding document's serif typography and title colour. The data are illustrative.\par
+\begin{figure}[htbp]
+  \centering
+  \lineplot[xlabel={$r$ (\AA)},ylabel={$g(r)$},xmin=0,xmax=8,ymin=0,ymax=2,xtick={0,2,4,6,8},ytick={0,.5,1,1.5,2}]
+  {(0,0) (1,0) (1.5,.1) (2,1.8) (2.5,1.2) (3,.75) (3.5,.9) (4,1.15) (4.5,1.08) (5,.96) (5.5,.95) (6,1.03) (7,1) (8,1)}
+  \caption{Illustrative radial distribution function. The plot size follows the local text width.}
+\end{figure}\par
+The caption is supplied by the thesis document rather than the plotting command, preserving the normal figure numbering and caption formatting.
+\end{document}

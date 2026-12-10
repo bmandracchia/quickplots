@@ -1,0 +1,31 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\providecommand{\QuickplotsGalleryThemes}{plain,doumont,bbc,infographic,textbook,classicthesis,dmol,monai}
+\begin{document}
+\foreach \theme in \QuickplotsGalleryThemes{%
+\pgfplotsset{quickplots/theme/.expand once=\theme}
+\begin{quickgroups}[
+    group style={group size=3 by 2,horizontal sep=1.3cm,vertical sep=1.5cm},
+    quickplots/axis preset=3d,width=5.4cm,height=4.4cm,
+    samples=21,samples y=21,domain=-2:2]
+  \nextgroupplot[title={3D line (\theme)},domain=0:4*pi,zlabel={$z$}]
+    \lineplot3+[samples=90]{({cos(deg(x))},{sin(deg(x))},{x})}
+  \nextgroupplot[title={3D scatter}]
+    \scatterplot3+{(0,0,0) (1,1,1) (2,1,3) (3,3,2) (2,3,1) (0,3,2) (1,2,3)}
+  \nextgroupplot[title={Mesh}]
+    \meshplot+{exp(-x^2-y^2)}
+  \nextgroupplot[title={Surface}]
+    \surfaceplot+{exp(-x^2-y^2)}
+  \nextgroupplot[quickplots/axis preset=contour,title={Contour},domain=-2:2,samples=35,samples y=35]
+    \ifdefined\directlua
+      \contourplot+[contour/levels={0.1,0.25,0.5,0.75,0.9}]{exp(-x^2-y^2)}
+    \else
+      \contourplot+[quickplots/contour backend=prepared]{tests/prepared-contours.dat}
+    \fi
+  \nextgroupplot[quickplots/axis preset=filledcontour,title={Filled contour},samples=35,samples y=35]
+    \filledcontourplot+{exp(-x^2-y^2)}
+\end{quickgroups}
+}
+\end{document}

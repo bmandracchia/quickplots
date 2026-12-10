@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=270mm,paperheight=192mm,margin=12mm]{geometry}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\def\demodata{(0,.12) (1,.31) (2,.24) (3,.56) (4,.48) (5,.80) (6,.91)}
+\pgfplotsset{demo axis/.style={width=7.6cm,height=5.1cm,xlabel={Time [s]},ylabel={Response [V]},xmin=0,xmax=6,ymin=0,ymax=1,xtick={0,2,4,6},ytick={0,.25,.5,.75,1}}}
+\newcommand{\demoplot}[1]{\pgfplotsset{quickplots/theme=#1}\expandafter\demoline\expandafter{\demodata}}
+\newcommand{\demoline}[1]{\lineplot[demo axis]{#1}}
+\begin{document}
+{\sffamily\LARGE\bfseries quickplots}\hfill{\sffamily\small v0.17.4}\par\smallskip
+{\sffamily\small Six themes, one command. Identical illustrative data and axis limits in the comparison.}\par\bigskip
+\noindent\begin{minipage}[t]{.32\textwidth}\centering
+{\sffamily\bfseries Plain}\par\smallskip\demoplot{plain}
+\end{minipage}\hfill
+\begin{minipage}[t]{.32\textwidth}\centering
+{\sffamily\bfseries Doumont}\par\smallskip\demoplot{doumont}
+\end{minipage}\hfill
+\begin{minipage}[t]{.32\textwidth}\centering
+{\sffamily\bfseries BBC}\par\smallskip\demoplot{bbc}
+\end{minipage}
+\par\bigskip
+\noindent\begin{minipage}[t]{.32\textwidth}\centering
+{\sffamily\bfseries Infographic}\par\smallskip\demoplot{infographic}
+\end{minipage}\hfill
+\begin{minipage}[t]{.32\textwidth}\centering
+{\sffamily\bfseries Textbook}\par\smallskip\demoplot{textbook}
+\end{minipage}\hfill
+\begin{minipage}[t]{.32\textwidth}\centering
+{\sffamily\bfseries Classicthesis}\par\smallskip\demoplot{classicthesis}
+\end{minipage}
+\newpage
+{\sffamily\Large\bfseries New themes in detail}\par\medskip
+\pgfplotsset{quickplots/theme=infographic}
+\begin{minipage}[t]{.48\textwidth}\centering
+{\sffamily\bfseries Infographic --- teal accent}\par\smallskip
+\lineplot[width=10cm,height=6cm,title={Response over time},xlabel={Time [s]},ylabel={Response [V]}][quickplots/infographic teal]{(0,.12) (1,.31) (2,.24) (3,.56) (4,.48) (5,.80) (6,.91)}
+\end{minipage}\hfill
+\begin{minipage}[t]{.48\textwidth}\centering
+{\sffamily\bfseries Infographic --- coral accent}\par\smallskip
+\lineplot[width=10cm,height=6cm,title={Response over time},xlabel={Time [s]},ylabel={Response [V]}][quickplots/infographic coral]{(0,.12) (1,.31) (2,.24) (3,.56) (4,.48) (5,.80) (6,.91)}
+\end{minipage}
+\par\bigskip
+\pgfplotsset{quickplots/theme=textbook}
+\begin{minipage}[t]{.53\textwidth}\centering
+{\sffamily\bfseries Textbook --- default dimensions}\par\smallskip
+\lineplot[xmin=-3,xmax=3,ymin=-2,ymax=2,minor tick num=1,xlabel={$x$},ylabel={$y$}]{(-3,-1) (-2,-1.6) (-1,-.8) (0,0) (1,.8) (2,1.6) (3,1)}
+\end{minipage}\hfill
+\begin{minipage}[t]{.42\textwidth}\centering
+{\sffamily\bfseries Textbook --- markers only}\par\smallskip
+\lineplot[width=9cm,height=6cm,xmin=-3,xmax=3,ymin=-2,ymax=2,minor tick num=1,xlabel={$x$},ylabel={$y$}][quickplots/marker/textbook]{(-3,-1) (-2,-1.6) (-1,-.8) (0,0) (1,.8) (2,1.6) (3,1)}
+\end{minipage}
+\end{document}

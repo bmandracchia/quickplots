@@ -1,0 +1,18 @@
+\documentclass[border=7pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=doumont}
+\begin{document}
+\begin{quickgroups}[
+ group style={group size=2 by 1,horizontal sep=1.9cm},
+ width=7cm,height=5.1cm,scale only axis,
+ xmin=0,xmax=5,ymin=0,ymax=5,
+ xlabel={$x$},ylabel={$y$},
+ title style={font=\small\bfseries,yshift=9pt},
+ enlargelimits=false]
+ \nextgroupplot[title={Detached (default)}]
+ \lineplot+{(0,0) (1,0.65) (2,1.8) (3,2.4) (4,3.8) (5,5)}
+ \nextgroupplot[title={Connected},quickplots/detached=false]
+ \lineplot+{(0,0) (1,0.65) (2,1.8) (3,2.4) (4,3.8) (5,5)}
+\end{quickgroups}
+\end{document}

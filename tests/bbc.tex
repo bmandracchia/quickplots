@@ -1,0 +1,23 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\pgfplotsset{quickplots/theme=bbc}
+\lineplot{(0,0) (1,2) (2,4) (3,6)}
+{\pgfplotsset{quickplots/theme=doumont}\lineplot{(0,0) (1,2) (2,4) (3,6)}}
+\lineplot{(0,0) (1,2) (2,4) (3,6)}
+\begin{tikzpicture}
+\begin{axis}
+\addplot coordinates {(0,0) (1,2) (2,4) (3,6)};
+\end{axis}
+\end{tikzpicture}
+\lineplot[axis background/.style={fill=white},grid=major,xlabel={Time}][blue,mark=*,line width=2pt]{(0,0) (1,2) (2,4) (3,6)}
+\begin{tikzpicture}
+\begin{axis}[quickplots/axis/bbc,axis background/.style={fill=white},grid=major,xlabel={Time}]
+\addplot+[quickplots/line/bbc,blue,mark=*,line width=2pt] coordinates {(0,0) (1,2) (2,4) (3,6)};
+\end{axis}
+\end{tikzpicture}
+\pgfplotsset{quickplots/theme=plain}
+\lineplot{(0,0) (1,2) (2,4) (3,6)}
+\end{document}

@@ -1,0 +1,39 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\pgfplotsset{quickplots/theme=infographic}
+\lineplot{(0,0) (1,2) (2,4) (3,6)}
+{\pgfplotsset{quickplots/theme=textbook}\lineplot{(0,0) (1,2) (2,4) (3,6)}}
+\lineplot{(0,0) (1,2) (2,4) (3,6)}
+\lineplot[][quickplots/infographic teal]{(0,0) (1,2) (2,4) (3,6)}
+\lineplot[][quickplots/infographic coral]{(0,0) (1,2) (2,4) (3,6)}
+\lineplot[grid=none][blue,mark=none]{(0,0) (1,2) (2,4) (3,6)}
+\begin{tikzpicture}
+\begin{axis}[quickplots/axis/infographic,grid=none]
+\addplot+[quickplots/line/infographic,blue,mark=none] coordinates {(0,0) (1,2) (2,4) (3,6)};
+\end{axis}
+\end{tikzpicture}
+\pgfplotsset{quickplots/theme=textbook}
+\lineplot{(-3,-1) (-2,-1.6) (-1,-.8) (0,0) (1,.8) (2,1.6) (3,1)}
+\begin{tikzpicture}
+\begin{axis}[axis lines=middle,samples=100,width=12cm,height=6cm,grid=both,thick]
+\addplot[Maroon,ultra thick] coordinates {(-3,-1) (-2,-1.6) (-1,-.8) (0,0) (1,.8) (2,1.6) (3,1)};
+\end{axis}
+\end{tikzpicture}
+\lineplot[][quickplots/marker/textbook]{(-3,-1) (-2,-1.6) (-1,-.8) (0,0) (1,.8) (2,1.6) (3,1)}
+\begin{tikzpicture}
+\begin{axis}[axis lines=middle,samples=100,width=12cm,height=6cm,grid=both,thick]
+\addplot[only marks,mark=*,mark options={fill=white},Maroon] coordinates {(-3,-1) (-2,-1.6) (-1,-.8) (0,0) (1,.8) (2,1.6) (3,1)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}
+\addplot coordinates {(0,0) (1,2) (2,4) (3,6)};
+\end{axis}
+\end{tikzpicture}
+\pgfplotsset{quickplots/theme=plain}
+\lineplot{(0,0) (1,2) (2,4) (3,6)}
+\end{document}

@@ -1,0 +1,6 @@
+\begin{quickplots}[quickplots/axis preset=3d,
+  width=7cm,height=5cm,domain=0:6]
+  \lineplot3+[samples=60]{({cos(deg(x))},{sin(deg(x))},{x})}
+  \scatterplot3+{(1,0,0) (0,1,1) (-1,0,2)}
+  \legend{Curve,Points}
+\end{quickplots}

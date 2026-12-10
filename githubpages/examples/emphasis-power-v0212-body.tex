@@ -1,0 +1,17 @@
+\begin{quickplots}[width=8cm,height=5cm,xmin=-4,xmax=4,
+  ymin=0,ymax=1.12,xlabel={$x$},ylabel={$g(x)$},
+  xtick={-4,-1.18,0,1.18,4},
+  xticklabels={$-4$,$-1.18$,0,$1.18$,$4$},
+  ytick={0,0.5,1}]
+  \lineplot+[quickplots/input=expression,domain=-4:4,samples=121,
+    color=black!70,line width=1.15pt]{exp(-x^2/2)}
+  \scatterplot+[only marks,mark=*,mark size=2.1pt,
+    color=quickplotsBBCRed,
+    mark options={fill=quickplotsBBCRed,draw=quickplotsBBCRed}]{(0,1)}
+  \qprefline[orientation=vertical,color=gray!60,line style=densely dashed]
+    {0}{Mean}
+  \qpannotatepoint[direction=east,color=quickplotsBBCRed]
+    {(0,1)}{Peak}
+  \qpdoublearrow[color=gray!70,arrow length=9pt,label side=right]
+    {(-1.18,0.5)}{(1.18,0.5)}{FWHM}
+\end{quickplots}

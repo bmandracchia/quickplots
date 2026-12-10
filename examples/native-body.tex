@@ -1,0 +1,7 @@
+\begin{tikzpicture}
+  \begin{axis}[quickplots/axis/current,domain=0:3]
+    \lineplot+{x^2}
+    \addplot+[dashed,mark=none]{2*x};
+    \legend{Quadratic,Linear}
+  \end{axis}
+\end{tikzpicture}

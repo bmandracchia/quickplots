@@ -1,0 +1,16 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai}
+\begin{document}
+\begin{quickgroups}[group style={group size=2 by 2,horizontal sep=1.7cm,vertical sep=1.5cm},width=7cm,height=4.8cm,quickplots/axis preset=histogram,xlabel={Value},ymin=0]
+\nextgroupplot[title={Counts},ylabel={Count}]
+  \histogram+[hist={bins=4,data min=0,data max=8}]{1,2,2,3,3,3,4,5,6,7}
+\nextgroupplot[title={Density},ylabel={Density}]
+  \histogram+[hist={bins=4,data min=0,data max=8},quickplots/density]{1,2,2,3,3,3,4,5,6,7}
+\nextgroupplot[title={Cumulative count},ylabel={Count}]
+  \histogram+[hist={bins=4,data min=0,data max=8},quickplots/cumulative]{1,2,2,3,3,3,4,5,6,7}
+\nextgroupplot[title={Cumulative probability},ylabel={Probability},ymax=1.1]
+  \histogram+[hist={bins=4,data min=0,data max=8},quickplots/density,quickplots/cumulative]{1,2,2,3,3,3,4,5,6,7}
+\end{quickgroups}
+\end{document}

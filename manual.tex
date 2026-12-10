@@ -1,0 +1,3294 @@
+% quickplots v0.21.4 -- canonical user manual source.
+% Native PDF: lualatex manual.tex (twice), or lwarpmk print.
+% HTML: lwarpmk html; lwarpmk limages. Run from the project root.
+% The documentation content, example bodies and palettes are authored here.
+\documentclass[10pt,a4paper]{article}
+\usepackage[HomeHTMLFilename=quickplots-manual]{lwarp}
+\setcounter{FileDepth}{-5}
+\setcounter{SideTOCDepth}{2}
+\CSSFilename{quickplots-lwarp.css}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=23mm]{geometry}
+\usepackage{graphicx,xcolor,booktabs,longtable,array,calc,caption,float}
+\warpprintonly{\usepackage{colortbl}}
+\usepackage{amsmath,amssymb,microtype}
+\usepackage{fancyvrb,fancyhdr,enumitem,parskip,titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\definecolor{qpink}{HTML}{242526}
+\definecolor{qpred}{HTML}{9E2527}
+\definecolor{qpbg}{HTML}{F5F4F1}
+\definecolor{qpborder}{HTML}{D6D3CB}
+% Shared editorial styling for the printed manual; CSS mirrors this online.
+\definecolor{qpcodebg}{HTML}{F3F1EF}
+\definecolor{qpcoderule}{HTML}{C6B6A7}
+\definecolor{qptablehead}{HTML}{EFEDE9}
+\definecolor{qptablestripe}{HTML}{F8F7F5}
+\definecolor{qptablerule}{HTML}{D6D6D6}
+\definecolor{qptabletop}{HTML}{AAAAAA}
+\definecolor{qpcodeink}{HTML}{7B292D}
+\hypersetup{colorlinks=true,linkcolor=qpred,urlcolor=qpred,pdftitle={quickplots 0.21.4 -- User manual}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\headheight}{13pt}
+\pagestyle{fancy}
+\fancyhf{}\fancyhead[L]{\small\sffamily\color{gray}quickplots / User manual}
+\fancyhead[R]{\small\sffamily\color{gray}v0.21.4}
+\fancyfoot[R]{\small\sffamily\color{gray}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\titleformat{\section}{\Large\bfseries\color{qpink}}{\color{qpred}\thesection}{.7em}{}[\vspace{2pt}\color{qpborder}\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{qpink}}{\color{qpred}\thesubsection}{.7em}{}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setlist{leftmargin=*}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>.46\textheight .46\textheight\else\Gin@nat@height\fi}
+\makeatother
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+\captionsetup{font=small,labelfont=bf,hypcap=false}
+\warpprintonly{%
+  \newtcolorbox{qpcodebox}{enhanced,breakable,colback=qpcodebg,
+    colframe=qpcoderule,boxrule=0pt,leftrule=1.8pt,arc=0pt,
+    boxsep=0pt,left=8pt,right=8pt,top=7pt,bottom=7pt,
+    before skip=7pt,after skip=8pt}
+  \renewenvironment{verbatim}{\VerbatimEnvironment\begin{qpcodebox}%
+    \begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]}%
+    {\end{Verbatim}\end{qpcodebox}}%
+  \newcommand{\qpTableSetup}{\sffamily\small\setlength{\tabcolsep}{6pt}%
+    \renewcommand{\arraystretch}{1.25}\setlength{\extrarowheight}{2pt}%
+    \setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}%
+    \setlength{\heavyrulewidth}{.9pt}\setlength{\lightrulewidth}{.35pt}%
+    \setlength{\arrayrulewidth}{.35pt}\arrayrulecolor{qptabletop}%
+    \renewcommand{\texttt}[1]{\textcolor{qpcodeink}{{\ttfamily\footnotesize\let\ \space ##1}}}}%
+}
+% Automatic table heading and alternating body stripes. This is the single
+% table-style source for PDF and Lwarp exports, including long multi-page tables.
+\newenvironment{qptable}[1]{%
+  \begingroup
+  \warpprintonly{\qpTableSetup\rowcolors{2}{white}{qptablestripe}}%
+  \begin{longtable}[]{#1}%
+  \warpprintonly{\rowcolor{qptablehead}}%
+}{%
+  \end{longtable}%
+  \endgroup
+}
+\newtcolorbox{qpsignature}{colback=qpbg,colframe=qpred,boxrule=0pt,leftrule=2pt,arc=0pt,fontupper=\small}
+% The example body is captured by LaTeX itself, then typeset and executed.
+\newsavebox{\qpplotbox}
+\newread\qpexampleread
+\newwrite\qpexamplewrite
+% Produce a standalone downloadable source from the same verbatim body.
+\newcommand{\qpWriteExample}{%
+  \begingroup
+  \immediate\openout\qpexamplewrite=examples/\qpexamplename.tex\relax
+  \immediate\write\qpexamplewrite{\detokenize{\documentclass[tikz,border=4pt]{standalone}}}%
+  \immediate\write\qpexamplewrite{\detokenize{\usepackage{pgfplots}}}%
+  \immediate\write\qpexamplewrite{\detokenize{\usepgfplotslibrary{quickplots}}}%
+  \immediate\write\qpexamplewrite{\string\pgfplotsset{compat=1.18,quickplots/theme=\qpexampletheme,width=7.5cm,height=5cm}}%
+  \immediate\write\qpexamplewrite{\detokenize{\begin{document}}}%
+  \openin\qpexampleread=examples/\qpexamplename-body.tex\relax
+  \endlinechar=-1\relax
+  \loop\unless\ifeof\qpexampleread
+    \readline\qpexampleread to\qpexampleline
+    \unless\ifeof\qpexampleread
+      \immediate\write\qpexamplewrite{\qpexampleline}%
+    \fi
+  \repeat
+  \closein\qpexampleread
+  \immediate\write\qpexamplewrite{\detokenize{\end{document}}}%
+  \immediate\closeout\qpexamplewrite
+  \endgroup
+}
+\newenvironment{qpexample}[2]{%
+    \VerbatimEnvironment
+    \def\qpexamplename{#1}\def\qpexampletheme{#2}%
+    \begin{VerbatimOut}{examples/#1-body.tex}%
+}{%
+    \end{VerbatimOut}%
+    \qpWriteExample
+    \begin{tcolorbox}[title={Example -- \qpexampletheme\space theme},fonttitle=\small\sffamily,coltitle=qpink,colbacktitle=qpbg,colframe=qpborder,colback=white,boxrule=.5pt,arc=1pt]%
+    \warpHTMLonly{\edef\qplink{\noexpand\href{examples/\qpexamplename.tex}{Download complete source}}\qplink\par}%
+    \warpprintonly{\begin{qpcodebox}\VerbatimInput[fontsize=\footnotesize,breaklines=true,breakanywhere=true]{examples/\qpexamplename-body.tex}\end{qpcodebox}}%
+    \warpHTMLonly{\VerbatimInput[fontsize=\scriptsize]{examples/\qpexamplename-body.tex}}%%
+    \par\centering
+    \begingroup
+    \pgfplotsset{quickplots/theme=\qpexampletheme,width=7.5cm,height=5cm}%
+    \warpprintonly{\def\qpinlineid{inline-v021}\ifx\qpexamplename\qpinlineid\small\input{examples/\qpexamplename-body.tex}\else\sbox{\qpplotbox}{\input{examples/\qpexamplename-body.tex}}\resizebox{!}{51mm}{\usebox{\qpplotbox}}\fi}%
+    \warpHTMLonly{\input{examples/\qpexamplename-body.tex}}%
+    \par\endgroup
+    \end{tcolorbox}%
+    \captionof{figure}{\texttt{\qpexamplename}---\qpexampletheme\ theme.}%
+    \label{fig:example-\qpexamplename}%
+}
+\newenvironment{qppalettes}{\par\begingroup\sffamily\small\setlength{\fboxsep}{5pt}}{\par\endgroup}
+\newcommand{\qpswatch}[2]{\begingroup\definecolor{qpswatchcolor}{HTML}{#1}\colorbox{qpswatchcolor}{\makebox[.12\linewidth]{\color{white}#2}}\endgroup}
+\newcommand{\qppalette}[6]{\par\noindent\makebox[.18\linewidth][l]{\textbf{#1}}\qpswatch{#2}{1}\,\qpswatch{#3}{2}\,\qpswatch{#4}{3}\,\qpswatch{#5}{4}\,\qpswatch{#6}{5}\par}
+\newcommand{\qppalettesix}[7]{\begingroup\setlength{\fboxsep}{2pt}\par\noindent\makebox[.18\linewidth][l]{\textbf{#1}}\qpswatch{#2}{1}\,\qpswatch{#3}{2}\,\qpswatch{#4}{3}\,\qpswatch{#5}{4}\,\qpswatch{#6}{5}\,\qpswatch{#7}{6}\par\endgroup}
+\warpprintonly{\usepackage{fvextra}}
+% Keep monospaced inline identifiers compact in the native PDF.
+\warpprintonly{\DeclareTextFontCommand{\texttt}{\ttfamily\small\let\ \space}}
+% Shared document metadata.
+\newcommand{\qpManualVersion}{0.21.4}
+\newcommand{\qpManualDate}{9 December 2026}
+\newcommand{\qpManualSubtitle}{Concise 2D and 3D graphics with PGFPlots}
+\newcommand{\qpManualDescription}{One-command plots, composable series, native themes, automatic input detection and grouped axes. A thin interface to PGFPlots, not a replacement for it.}
+\HTMLTitle{quickplots 0.21.4 -- User manual}
+\makeatletter
+\HTMLFirstPageBottom{\LWR@htmltag{script src="manual.js"}\LWR@htmltag{/script}}
+\makeatother
+\begin{document}
+% Shared title page and contents.
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{10mm}
+{\sffamily\bfseries\color{qpred} QUICKPLOTS -- USER MANUAL AND REFERENCE\par}
+\vspace{8mm}
+{\Huge\bfseries Manual for the\\[2mm] \textcolor{qpred}{quickplots} library\par}
+\vspace{3mm}
+{\Large\color{gray} \qpManualSubtitle\par}
+\vspace{3mm}
+{\small\sffamily\bfseries Version \qpManualVersion{} -- \qpManualDate\par}
+\vspace{4mm}
+\qpManualDescription
+\warpHTMLonly{\par\href{manual.pdf}{PDF edition}\quad\href{tikzlibrarypgfplots.quickplots.code.tex}{Library source}\quad\href{https://tikz.dev/pgfplots/}{PGFPlots reference}\par}
+\setcounter{tocdepth}{1}
+\tableofcontents
+\end{titlepage}
+% BEGIN MANUAL BODY 
+
+\section{About quickplots}\label{about}
+
+\textbf{quickplots} is a native PGFPlots library for writing concise
+scientific and mathematical plots in LaTeX. It provides a small
+command-oriented interface while leaving the numerical processing, axis
+construction and rendering to PGFPlots. It does not redefine the native
+plotting commands or globally change the document's typography.
+
+The library has three complementary interfaces: a standalone command
+produces a complete picture; the same command with a literal \texttt{+}
+adds a series to an existing axis; and two environments provide
+convenient containers for shared axes and groups of panels. All supported
+plot types share the input detector and theme engine. Eight built-in
+themes cover native plots, scientific communication, editorial graphics,
+mathematical teaching material and theses.
+
+This manual is organized into tutorials, a reference for commands and
+keys, theme and data-source documentation, and implementation and
+troubleshooting notes. It is an independent manual, not part of the
+PGFPlots project. The upstream
+\href{https://tikz.dev/pgfplots/}{PGFPlots manual} remains the
+definitive reference for native options.
+
+
+
+\subsection{Requirements}\label{requirements}
+
+\begin{itemize}
+\tightlist
+\item
+  A LaTeX format providing \texttt{\textbackslash{}NewDocumentCommand}
+  (LaTeX 2020-10-01 or later).
+\item
+  PGFPlots and PGF/TikZ; \texttt{compat=1.18} is the tested
+  compatibility setting.
+\item
+  pdfLaTeX or LuaLaTeX. Calculated contour lines need LuaLaTeX or
+  Gnuplot with shell escape under pdfLaTeX; prepared and filled contours
+  need neither external program nor shell escape.
+\item
+  The native \texttt{statistics} and \texttt{groupplots} libraries are
+  loaded automatically. No separate quickplots package, Python runtime
+  or external plotting program is required for ordinary plots.
+\end{itemize}
+
+The current release adds concise annotation helpers and more systematic manual formatting. The existing plots, data detector, themes and continuous colormaps remain available. The manual's plots are compiled directly from the example bodies in this LaTeX source, using illustrative rather than measured data.
+
+\subsection{Installation}\label{installation}
+
+Copy \texttt{tikzlibrarypgfplots.quickplots.code.tex} into the directory
+containing the main \texttt{.tex} file. Alternatively, place it in a
+local TEXMF tree (for example
+\texttt{\textasciitilde{}/texmf/tex/latex/quickplots/}) and refresh the
+filename database if your TeX distribution requires it. Do not edit the
+installed PGFPlots files.
+
+\begin{verbatim}
+\documentclass{article}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+  \lineplot{(0,0) (1,1) (2,4) (3,9)}
+\end{document}
+\end{verbatim}
+
+Compile with \texttt{pdflatex\ main.tex} or \texttt{lualatex\ main.tex}.
+The default theme is \texttt{plain}; the default input mode is
+\texttt{auto}. The library does not set the compatibility level itself.
+To check whether TeX can find the library, run
+\texttt{kpsewhich\ tikzlibrarypgfplots.quickplots.code.tex} from your
+document directory.
+
+\section{Step-by-step tutorials}\label{tutorials}
+
+\subsection{A first plot}\label{first-plot}
+
+The required argument contains the data. A pair \texttt{(x,y)} denotes a
+point and whitespace separates points. The optional argument before the
+data accepts native axis keys, such as labels and dimensions.
+
+\begin{qpexample}{first}{plain}
+\lineplot[xlabel={$x$},ylabel={$y$}]{(0,0) (1,1) (2,4) (3,9)}
+\end{qpexample}
+
+The plot is already a TikZ picture. Do not surround a standalone command
+with another \texttt{tikzpicture} or \texttt{axis}. A floating
+\texttt{figure} environment, on the other hand, is appropriate. The
+author supplies the caption and label:
+
+\begin{verbatim}
+\begin{figure}[htbp]
+  \centering
+  \lineplot[width=.9\linewidth,xlabel={$x$},ylabel={$y$}]{x^2}
+  \caption{A quadratic function.}
+  \label{fig:quadratic}
+\end{figure}
+\end{verbatim}
+
+\subsection{Plotting a function}\label{tutorial-function}
+
+A bare PGF math expression is sampled automatically. Set \texttt{domain}
+and \texttt{samples} to control the input range and sampling resolution.
+The expression is not symbolic algebra: PGFPlots evaluates it
+numerically. PGF trigonometric functions use degrees, so use
+\texttt{sin(deg(x))} for an argument expressed in radians. A leading
+parenthesis in a scalar expression does not automatically make it a
+coordinate list.
+
+\begin{qpexample}{expression}{textbook}
+\lineplot[domain=-3:3,width=8cm,height=5cm][samples=80]{(x+1)^2}
+\end{qpexample}
+
+\subsection{Plotting tabular data}\label{tutorial-data}
+
+Save observations in a file with column headings. The included
+\texttt{tests/input-data.csv} contains the columns \texttt{x},
+\texttt{y} and \texttt{Energy}. A filename is detected automatically;
+for named columns, use the third optional argument. The empty second
+pair of brackets is intentional.
+
+\begin{qpexample}{csv}{classicthesis}
+\lineplot[xlabel={Position},ylabel={Energy},width=8cm,height=5cm][][x=x,y=Energy]{tests/input-data.csv}
+\end{qpexample}
+
+To reproduce this example, keep the \texttt{tests} directory alongside
+the library and compile from the project root. With your own file,
+change the filename and column names. Do not pass an entire large data
+file as a coordinate list if a table is more convenient.
+
+\subsection{Comparing two functions}\label{tutorial-comparison}
+
+Use a common axis when comparing related data. The \texttt{+} forms add
+curves or markers without creating additional environments. The Textbook
+cycle uses maroon for the first series and grey for the second. A dashed
+line adds a non-colour distinction.
+
+\begin{qpexample}{shared}{textbook}
+\begin{quickplots}[width=9cm,height=5.5cm,domain=-pi:pi,
+    xlabel={$x$},ylabel={$f(x)$},legend pos=south east]
+  \lineplot+{sin(deg(x))}
+  \lineplot+[dashed]{cos(deg(x))}
+  \legend{Sine,Cosine}
+\end{quickplots}
+\end{qpexample}
+
+The native \texttt{\textbackslash{}legend} entries follow plot order.
+\texttt{\textbackslash{}addlegendentry\{...\}} after individual series
+is also available. Legends are automatic in 2D and external east in 3D by default; set positioning on the containing axis (Section~\ref{legend-placement}). Unlike a
+standalone plot, the axis options of a shared plot occur only once.
+
+\subsection{Combining different representations}\label{tutorial-mixed}
+
+A theory curve and individual observations can share one axis. Their
+input types need not match. The axis limits are determined using the
+native PGFPlots mechanism.
+
+\begin{qpexample}{mixed}{classicthesis}
+\begin{quickplots}[width=8cm,height=5cm,domain=0:3]
+  \lineplot+{x^2}
+  \scatterplot+{(0,.1) (1,1.2) (2,3.8) (3,9.1)}
+  \legend{Theory,Measurements}
+\end{quickplots}
+\end{qpexample}
+
+\subsection{Several panels}\label{tutorial-groups}
+
+\texttt{quickgroups} lays out multiple axes inside one TikZ picture.
+\texttt{group\ size=2\ by\ 1} creates two columns and one row;
+\texttt{horizontal\ sep} sets their separation. Each
+\texttt{\textbackslash{}nextgroupplot} starts an axis and may override
+the common settings. Here each panel has its own theme.
+
+\begin{qpexample}{groups}{plain}
+\begin{quickgroups}[group style={group size=2 by 1,horizontal sep=1cm},
+    width=5.8cm,height=4.5cm,domain=0:3]
+  \nextgroupplot[quickplots/theme=bbc,title={Curve}]
+    \lineplot+{x^2}
+  \nextgroupplot[quickplots/theme=infographic,title={Samples}]
+    \scatterplot+{(0,0) (1,1) (2,4) (3,9)}
+\end{quickgroups}
+\end{qpexample}
+
+\section{Syntax and option handling}\label{syntax}
+
+\subsection{Standalone commands}\label{standalone}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}\textless{}plot\ command\textgreater{}{[}\textless{}axis\ options\textgreater{}{]}{[}\textless{}plot\ options\textgreater{}{]}{[}\textless{}table\ options\textgreater{}{]}\{\textless{}data\textgreater{}\}}
+
+\texttt{{[}label{]}} (2D only)
+\end{qpsignature}
+
+All three leading optional arguments may be omitted. To specify later options
+without earlier ones, supply empty brackets. For example
+\texttt{\textbackslash{}lineplot{[}{]}{[}red{]}\{x\^{}2\}} changes the
+curve but not the axis, whereas
+\texttt{\textbackslash{}lineplot{[}width=6cm{]}\{x\^{}2\}} changes the
+axis. All nine 2D plot commands accept an additional trailing optional
+argument containing a direct series label. The six 3D commands do not
+accept that argument.
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Argument
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Scope
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Example
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+Axis options & Whole picture's axis &
+\texttt{xlabel=\{\$x\$\},\ width=8cm} \\
+\warpprintonly{\hline}
+Plot options & One plotted series &
+\texttt{red,\ thick,\ dashed,\ samples=100} \\
+\warpprintonly{\hline}
+Table options & Data reader, only for tables &
+\texttt{x=r,y=rdf,col\ sep=comma} \\
+\warpprintonly{\hline}
+Data & Automatically detected input & \texttt{(0,0)\ (1,2)} or
+\texttt{x\^{}2} or \texttt{data.csv} \\
+\warpprintonly{\hline}
+Direct label (all 2D plots) & Plot-type-specific annotation &
+\texttt{{[}Model{]}} \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+Each standalone invocation produces a separate \texttt{tikzpicture},
+\texttt{axis} and native \texttt{\textbackslash{}addplot+} (or
+\texttt{\textbackslash{}addplot3+}). It applies theme axis defaults and
+plot-type axis defaults before the user's axis options. Plot options are
+applied after the base line style and type-specific styles. There is no
+trailing native semicolon after a quickplots command: it is emitted
+internally.
+
+\subsection{Composable commands}\label{composable}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}\textless{}plot\ command\textgreater{}+{[}\textless{}plot\ options\textgreater{}{]}{[}\textless{}table\ options\textgreater{}{]}\{\textless{}data\textgreater{}\}}
+
+\texttt{{[}label{]}} (2D only)
+\end{qpsignature}
+
+The literal \texttt{+} must follow the command name (after the
+\texttt{3} for the digit-suffixed 3D commands). It is parsed by LaTeX's
+optional-token mechanism. It is not a separate control sequence and does
+not create an axis. All nine 2D composable commands accept
+the trailing label argument. Each composable call emits one native
+series, updating the axis's existing plot counter and legend machinery.
+
+The composable form has \textbf{two}, not three, leading optional
+arguments. Native plot-level options and explicit input selection can be
+supplied here. A \texttt{+} command outside an active axis is an error.
+For a bare native \texttt{axis}, apply \texttt{quickplots/axis/current}
+if you want themed axes as well as series.
+
+\subsection{Direct series labels}\label{direct-labels}
+
+All nine 2D commands accept an optional final \texttt{{[}label{]}}
+argument, in both standalone and composable forms. This is a direct
+annotation of a series, not a legend entry or a LaTeX cross-reference.
+Omitting the argument or using empty brackets produces no label.
+For line, smooth, constant, comb and scatter plots the label is placed
+at the final plotted path position. For area plots that position is
+recorded before closing the fill to its baseline. For bars and
+histograms the native path endpoint is used; for a box plot the
+computed median at the positive edge of the box is used, not an
+outlier. Horizontal boxes use the same statistical coordinate system.
+
+Standalone labels are drawn outside the axis clipping scope.
+Composable labels are drawn inside the axis; set \texttt{clip=false}
+or reserve space with axis limits when necessary. Label placement does
+not avoid collisions, account for every bar shift or ensure a label
+lies in a visible portion of a filtered path. For grouped panels allow
+sufficient separation. The label is not a label for every data point;
+use native \texttt{nodes near coords} for that purpose.
+
+\begin{qpexample}{label-mixed}{doumont}
+\begin{quickplots}[domain=0:3,clip=false,xlabel={$x$},ylabel={$y$},width=8cm,height=5cm]
+  \lineplot+{x^2}[Theory]
+  \scatterplot+{(0,.1) (1,1.3) (2,3.8) (3,7)}[Data]
+\end{quickplots}
+\end{qpexample}
+
+Customize the annotation node with the TikZ style
+\texttt{quickplots label}. The style is applied after the default anchor,
+font and spacing, and can be scoped to a TeX group. Native legend entries
+remain available independently of direct labels.
+
+\begin{verbatim}
+\tikzset{quickplots label/.append style={font=\footnotesize,
+  text=black,anchor=south west,xshift=2pt}}
+\end{verbatim}
+
+\subsection{Option precedence}\label{precedence}
+
+In standalone commands, PGFPlots defaults are followed by the selected
+theme, plot-specific axis or series defaults, then the user's explicit
+options. In \texttt{quickplots}, the axis theme is applied before the
+enclosing axis options. In \texttt{quickgroups}, panel selection
+determines the theme; common axis options then precede panel-specific
+options. Native PGFPlots keys can themselves install or reset styles, so
+key order still matters, particularly for bar handlers and custom cycle
+lists.
+
+Themes are selected locally before axis initialization when
+\texttt{quickplots/theme=NAME} occurs literally in the enclosing
+options. Input and contour overrides must also occur literally in the
+relevant series options for the pre-parser to detect them. Do not hide
+these pre-parsed options inside custom style aliases. An option set
+using \texttt{\textbackslash{}pgfplotsset} before the axis is another
+way to establish defaults.
+
+\subsection{Axis-wide versus series-level keys}\label{axis-keys}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Enclosing axis or panel
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Individual series
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Table options
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+\texttt{width}, \texttt{height}, labels, title & \texttt{color},
+\texttt{draw}, \texttt{fill}, \texttt{opacity} & \texttt{x}, \texttt{y},
+\texttt{z} \\
+\warpprintonly{\hline}
+\texttt{xmin}, \texttt{xmax}, \texttt{ymin}, \texttt{ymax},
+\texttt{zmin}, \texttt{zmax} & \texttt{mark}, \texttt{mark\ size},
+\texttt{mark\ options} & \texttt{x\ index}, \texttt{y\ index},
+\texttt{z\ index} \\
+\warpprintonly{\hline}
+\texttt{xmode}, \texttt{ymode}, \texttt{zmode}, \texttt{quickplots/scale}, \texttt{view} &
+\texttt{domain}, \texttt{samples}, \texttt{samples\ y} &
+\texttt{col\ sep}, \texttt{row\ sep} \\
+\warpprintonly{\hline}
+ticks, grid, legend placement, clipping & \texttt{thick},
+\texttt{dashed}, mesh settings & \texttt{x\ expr}, \texttt{y\ expr},
+\texttt{z\ expr} \\
+\warpprintonly{\hline}
+stacking, group layout, colour bar & histogram and contour settings &
+native table filters \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+The library validates common misplaced axis-wide keys in \texttt{+}
+arguments and raises an explanatory error. This validation is not
+exhaustive: a custom style may hide an axis-level key. A plot command
+cannot retroactively initialize a new view or change the shared axis
+geometry. Put such options in \texttt{axis}, \texttt{quickplots}, or
+\texttt{\textbackslash{}nextgroupplot}.
+
+For example, the following is incorrect:
+
+\begin{verbatim}
+% Incorrect: width belongs to the enclosing axis.
+\lineplot+[width=6cm]{x^2}
+\end{verbatim}
+
+Instead:
+
+\begin{verbatim}
+\begin{quickplots}[width=6cm]
+  \lineplot+{x^2}
+\end{quickplots}
+\end{verbatim}
+
+\section{Input sources}\label{input-sources}
+
+\subsection{Coordinates}\label{coordinates}
+
+The default coordinate syntax is that of PGFPlots: \texttt{(x,y)} for 2D
+and \texttt{(x,y,z)} for 3D, with points separated by whitespace.
+Negative numbers, decimal and scientific notation are permitted by
+native PGFPlots. Symbolic coordinates require the corresponding native
+axis declarations. Coordinates are used as supplied;
+\texttt{samples=100} does not resample them.
+
+\begin{verbatim}
+\lineplot{(-1,1) (0,0) (1,1)}
+\scatterplot3{(0,0,0) (1,2,3) (2,1,1)}
+\barplot[symbolic x coords={A,B,C},xtick=data]{(A,3) (B,2) (C,5)}
+\end{verbatim}
+
+\subsection{Scalar and parametric expressions}\label{expressions}
+
+All non-statistical plot commands can accept native mathematical
+expressions. Use a scalar \texttt{f(x)} for two dimensions or
+\texttt{f(x,y)} for scalar fields. For parametric curves, use the native
+parenthesized brace-delimited components, for example
+\texttt{(\{cos(deg(x))\},\{sin(deg(x))\})} or the three-component helix
+in \hyperref[lineplot3]{3D line plots}. When a form is ambiguous, force
+\texttt{quickplots/input=parametric} or \texttt{expression} as
+appropriate.
+
+Useful native options include \texttt{domain=-2:2},
+\texttt{y\ domain=-1:1}, \texttt{samples=100}, \texttt{samples\ y=30},
+and \texttt{unbounded\ coords=jump} for discontinuities. These are
+native PGFPlots semantics; a smooth interpolating path is not a
+substitute for adequate numerical sampling. Use separate series to
+represent disconnected curves when necessary.
+
+\subsection{External tables}\label{tables}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Filename
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Automatic separator
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+\texttt{.csv} & comma \\
+\warpprintonly{\hline}
+\texttt{.tsv} & tab \\
+\warpprintonly{\hline}
+\texttt{.dat}, \texttt{.txt}, \texttt{.table}, \texttt{.data} &
+PGFPlots' default (normally whitespace) \\
+\warpprintonly{\hline}
+Other existing literal path & PGFPlots' default \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+The detector recognizes common data suffixes and plausible existing
+filenames. It does not open and inspect the file contents to infer the
+format. A known missing data filename is still classified as a table so
+PGFPlots can report the file error. The suffix recognition is
+case-sensitive; explicitly supply \texttt{col\ sep} for other formats.
+File paths are resolved relative to the compilation context and TeX
+search paths. Use the \texttt{table\ options} argument to select columns
+by name or zero-based index. Explicit options override the default
+separators. For example:
+
+\begin{verbatim}
+\lineplot[][][x index=0,y index=2,col sep=comma]{tests/input-data.csv}
+\lineplot[][][x=x,y=Energy]{tests/input-data.csv}
+\scatterplot3[][][x=x,y=y,z=z]{tests/xyz.csv}
+\end{verbatim}
+
+For a scalar-field table, supply rectangular grid dimensions and
+ordering if PGFPlots cannot infer them. For statistical commands, the
+default observation column is the first column (\texttt{y\ index=0},
+with a dummy x value). Use \texttt{y=Name} or \texttt{y\ index=N} to
+select another.
+
+\subsection{Inline tables}\label{inline-tables}
+
+Source line breaks become spaces in ordinary LaTeX command arguments.
+Separate table rows explicitly using
+\texttt{\textbackslash{}\textbackslash{}}. The detector then applies
+\texttt{row\ sep=\textbackslash{}\textbackslash{}} automatically. Column
+headers and separator rules otherwise follow PGFPlots.
+
+\begin{qpexample}{inline}{bbc}
+\scatterplot{ x y \\
+  0 0.1 \\ 1 1.2 \\ 2 3.8 \\ 3 9.1 \\ }
+\end{qpexample}
+
+\subsection{Preloaded tables}\label{preloaded-tables}
+
+Load a table once using \texttt{\textbackslash{}pgfplotstableread} and
+pass the resulting control sequence as the argument. This is especially
+useful for plotting different columns from the same file. The detector
+recognizes native loaded-table macros; it does not blindly expand other
+arbitrary commands.
+
+\begin{qpexample}{loaded}{doumont}
+\pgfplotstableread{tests/input-data.dat}\mydata
+\lineplot[][][x=x,y=y]{\mydata}
+\end{qpexample}
+
+\begin{verbatim}
+\pgfplotstableread[col sep=comma]{tests/input-data.csv}\mydata
+\begin{quickplots}
+  \lineplot+[][x=x,y=y]{\mydata}
+  \lineplot+[dashed][x=x,y=Energy]{\mydata}
+  \legend{y,Energy}
+\end{quickplots}
+\end{verbatim}
+
+\subsection{Statistical observations}\label{samples}
+
+\texttt{\textbackslash{}histogram} and \texttt{\textbackslash{}boxplot}
+accept comma-separated raw observations, a table or coordinate pairs.
+For pairs, the y coordinates are the observations. Raw sample lists must
+be nonempty and contain valid numeric values. A macro containing a
+sample list can also be used. Mathematical functions are not
+observations; explicitly sample the function or provide a table if a
+distribution of its values is intended.
+
+\begin{verbatim}
+\histogram{1,2,2,3,3,4,5,6}
+\boxplot{1,2,2,3,3,4,5,16}
+\histogram[][hist={bins=4}][y=Energy]{tests/input-data.csv}
+\end{verbatim}
+
+\subsection{Automatic detection and explicit
+overrides}\label{input-detection}
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/input=auto\textbar{}coordinates\textbar{}expression\textbar{}table\textbar{}samples\textbar{}parametric}
+(initially \texttt{auto})
+\end{qpsignature}
+
+The detector trims leading space, checks an initial parenthesized
+coordinate or parametric component, recognizes explicit inline row
+separators and loaded tables, and tests plausible literal file paths.
+Otherwise it falls back to an expression for ordinary plots or samples
+for statistical plots. It deliberately avoids expanding arbitrary
+macros. Only the first coordinate chunk is matched; this is a heuristic,
+not a full grammar or a data validator.
+
+Use an explicit input mode for unusual coordinate syntax (nested
+mathematical expressions, brace groups, macro-generated data), ambiguous
+file names, or expressions that resemble filenames. Global settings
+follow normal TeX scoping. A per-series override in plot options is
+resolved before dispatch. Examples:
+
+\begin{verbatim}
+\pgfplotsset{quickplots/input=auto}
+\lineplot[quickplots/input=expression]{x^2}
+\lineplot[][quickplots/input=table]{tests/input-data.dat}
+\begin{quickplots}
+  \lineplot+[quickplots/input=expression]{x^2}
+  \lineplot+[quickplots/input=coordinates]{(0,0) (1,1)}
+\end{quickplots}
+\end{verbatim}
+
+The explicit mode bypasses the classifier, not PGFPlots' own data
+parser. It does not turn an invalid table or expression into valid
+input. Large files are passed directly to PGFPlots; the classifier does
+not read their rows.
+
+\section{Reference: two-dimensional plots}\label{reference-2d}
+
+All entries use the signatures defined in \hyperref[syntax]{Syntax and
+option handling}. Each example is shown in a named theme, which is
+selected in its complete downloadable source. The examples share
+\texttt{compat=1.18} and a nominal 7.5 cm by 5 cm preamble size, subject
+to theme and local overrides. Use the \texttt{+} variant inside an axis;
+use the plain command outside an axis.
+
+\subsection{\texorpdfstring{Line plots ---
+\texttt{\textbackslash{}lineplot}}{Line plots --- \textbackslash lineplot}}\label{lineplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}lineplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+
+\texttt{\textbackslash{}lineplot+{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+\end{qpsignature}
+
+Connects the points with straight segments or samples an analytical
+expression. With \texttt{plain}, the native PGFPlots marker and colour
+defaults are retained; other themes specify their own line appearance.
+Plot options such as \texttt{mark=none}, \texttt{dashed},
+\texttt{line\ width=1pt} or \texttt{samples=100} customize one series.
+The optional label is anchored to the last plotted path position; the
+standalone command draws it outside the clipping scope, while the
+composable command uses a native path node. Use \texttt{clip=false} on
+the enclosing axis if an endpoint annotation needs to extend outside.
+The label is not a collision-avoidance algorithm and may overlap other
+labels or data.
+
+\begin{qpexample}{line}{doumont}
+\lineplot[xlabel={Time},ylabel={Response}]{(0,0) (1,2) (2,3) (3,4)}[Model]
+\end{qpexample}
+
+\subsection{\texorpdfstring{Smooth plots ---
+\texttt{\textbackslash{}smoothplot}}{Smooth plots --- \textbackslash smoothplot}}\label{smoothplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}smoothplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+
+\texttt{\textbackslash{}smoothplot+{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+\end{qpsignature}
+
+Uses the native \texttt{smooth} path handler. It visually interpolates
+successive input points, without estimating parameters, changing the
+observations or fitting a regression model. A smoothed path may
+overshoot the data or cross physical bounds. Use \texttt{tension} to
+adjust the native smoothness, or prefer a line or scatter plot if exact
+point-to-point behaviour is important.
+
+\begin{qpexample}{smooth}{infographic}
+\smoothplot{(0,1) (1,3) (2,2) (3,5) (4,4)}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Constant plots ---
+\texttt{\textbackslash{}constantplot}}{Constant plots --- \textbackslash constantplot}}\label{constantplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}constantplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+
+\texttt{\textbackslash{}constantplot+{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+\end{qpsignature}
+
+Uses the native \texttt{const\ plot} staircase handler, useful for
+discrete time intervals, piecewise constant functions and state changes.
+The step convention matters: \texttt{const\ plot\ mark\ right} selects
+the native alternative where the jump occurs on the other side of a
+sample. Choose a convention matching your data definition; quickplots
+does not infer interval endpoints.
+
+\begin{qpexample}{constant}{bbc}
+\constantplot{(0,1) (1,3) (2,2) (3,5)}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Piecewise functions --- \texttt{\textbackslash{}piecewiseplot}}{Piecewise functions --- piecewiseplot}}\label{piecewiseplot}
+\begin{qpsignature}
+\texttt{\textbackslash{}piecewiseplot{[}axis{]}{[}plot{]}\{pieces\}}
+
+\texttt{\textbackslash{}piecewiseplot+{[}plot{]}\{pieces\}}
+\end{qpsignature}
+Each branch is written as \texttt{\textbackslash{}piece\{expression\}\{left\}\{right\}\{left endpoint\}\{right endpoint\}}. Endpoint flags are \texttt{closed} (included, filled circle), \texttt{open} (excluded, hollow circle) or \texttt{none} (no marker). The expression must be evaluable at its finite endpoints, even when they are open; for an unbounded interval choose finite plotting bounds and use \texttt{none} to omit an artificial endpoint marker. Each branch has its own sampling domain. The function is one logical series and contributes one legend entry. At a continuous join, the filled endpoint is drawn above the open one. This specialized command does not take a table argument or a trailing direct label.
+\begin{qpexample}{piecewise}{doumont}
+\piecewiseplot[width=8cm,height=5cm,
+  xlabel={$x$},ylabel={$f(x)$},title={Piecewise function}]{
+  \piece{x+1}{-2}{0}{closed}{open}
+  \piece{2-x}{0}{2}{closed}{closed}
+}
+\end{qpexample}
+Use \texttt{\textbackslash{}piecewiseplot+} in an existing axis. Endpoints use the series colour and theme background. Customize endpoint size or outline using the TikZ style \texttt{quickplots endpoint}. Native clipping and explicit axis limits still apply.
+
+\subsection{Automatic value labels}\label{value-labels}
+\begin{qpsignature}
+\texttt{quickplots/values=true|false}
+
+\texttt{quickplots/value labels=true|false}
+
+\texttt{quickplots/annotate=true|false}
+\end{qpsignature}
+These equivalent, opt-in keys label the plotted values in all two-dimensional commands. The default is false. Use them globally, in axis options, or in the series options of an individual command. For lines, smooth and constant plots, stems, areas, scatter plots and piecewise functions, each plotted sample is labelled; expressions are sampled according to the native \texttt{samples} setting. Use fewer samples to avoid overcrowding. The default label is the numeric point meta value (normally the y coordinate, or the x coordinate for horizontal bars). Native \texttt{point meta=x} or \texttt{point meta=y} can change the quantity. Native \texttt{nodes near coords} is also available for custom content. For histogram and box plots, the same switch uses the existing statistical annotation hooks: bin heights or whiskers, quartiles and median, respectively. It does not label every raw boxplot observation. The mean is optional via \texttt{quickplots/annotate mean}.
+\begin{qpexample}{values-bar}{monai}
+\barplot[ymin=0,ymax=7,xtick=data]
+  [quickplots/values]{(1,3) (2,5) (3,2) (4,6)}
+\end{qpexample}
+\begin{qpexample}{values-shared}{textbook}
+\begin{quickplots}[width=8cm,height=5cm,
+  xlabel={$x$},ylabel={$y$},enlargelimits=.2]
+  \lineplot+[quickplots/values]{(1,2) (2,4) (3,5)}
+  \scatterplot+[quickplots/values=false]{(1,3) (2,2) (3,4)}
+\end{quickplots}
+\end{qpexample}
+The native PGFPlots node alignment is sign-aware for bars; grouped and stacked bars follow the native handler. Use \texttt{quickplots/annotation precision=2} to set decimal precision and \texttt{quickplots/annotation style=\{font=\textbackslash{}tiny\}} to customize labels. Stem, scatter and piecewise plots add 3 pt of additional vertical clearance between markers and value labels by default. Override this placement using \texttt{quickplots/annotation style=\{yshift=5pt\}}. Coordinate labels follow native clipping and marker placement; use additional axis space if needed. No automatic collision avoidance is performed for value labels. These keys do not enable coordinate labels in 3D.
+
+\begin{qpexample}{values-markers}{monai}
+\begin{quickgroups}[group style={group size=2 by 1,
+  horizontal sep=1cm},width=5.8cm,height=4.2cm,
+  enlargelimits=.22,quickplots/values]
+  \nextgroupplot[title={Stem}]
+    \stemplot+{(1,2) (2,4) (3,3)}
+  \nextgroupplot[title={Scatter}]
+    \scatterplot+{(1,2) (2,4) (3,3)}
+\end{quickgroups}
+\end{qpexample}
+\begin{qpexample}{values-piecewise}{monai}
+\piecewiseplot[width=8cm,height=4.5cm,
+  enlargelimits=.22][samples=3,quickplots/values]{
+  \piece{x+1}{0}{1}{closed}{open}
+  \piece{4-x}{1}{2}{closed}{closed}
+}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Bar plots ---
+\texttt{\textbackslash{}barplot}}{Bar plots --- \textbackslash barplot}}\label{barplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}barplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+
+\texttt{\textbackslash{}barplot+{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+\end{qpsignature}
+
+Standalone bars use \texttt{ybar}, \texttt{enlarge\ x\ limits=.18}, and
+no markers. For categorical data use \texttt{symbolic\ x\ coords} and
+\texttt{xtick=data}; use \texttt{bar\ width} as a native option. The
+theme determines the fill and outline. For positive data set
+\texttt{ymin=0} when the origin must be visible. The \texttt{+} variant
+respects an existing horizontal or vertical axis bar handler; for
+grouped or stacked bars use the \texttt{bar} axis preset and configure
+stacking on the axis.
+
+\begin{qpexample}{bar}{bbc}
+\barplot[ymin=0,xtick=data]{(1,3) (2,5) (3,2) (4,6)}
+\end{qpexample}
+
+Horizontal bars use the x value as magnitude and the y value as the
+category. Set \texttt{xbar}, \texttt{symbolic\ y\ coords} and
+\texttt{ytick=data} on the axis. For positive data use \texttt{xmin=0}.
+
+\begin{qpexample}{horizontal}{bbc}
+\barplot[xbar,enlarge y limits=.2,
+  symbolic y coords={A,B,C},ytick=data,xmin=0]
+  {(3,A) (5,B) (2,C)}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Histograms ---
+\texttt{\textbackslash{}histogram}}{Histograms --- \textbackslash histogram}}\label{histogram}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}histogram{[}axis{]}{[}plot{]}{[}table{]}\{observations\}{[}label{]}}
+
+\texttt{\textbackslash{}histogram+{[}plot{]}{[}table{]}\{observations\}{[}label{]}}
+\end{qpsignature}
+
+Uses the native \texttt{hist} handler with \texttt{ybar\ interval}; the
+default is ten bins and absolute counts. The raw sample argument is
+interpreted as observations, not precomputed bin heights. Configure
+\texttt{hist=\{bins=...,data\ min=...,data\ max=...\}} in the plot
+options. For identical observations, provide an explicit nonzero binning
+interval. For multiple samples, choose common bin boundaries when comparing counts.
+The histogram axis preset sets interval tick behaviour and \texttt{ymin=0}
+only on a linear y-axis.
+
+\begin{qpsignature}
+\texttt{quickplots/density=true|false}
+
+\texttt{quickplots/cumulative=true|false}
+\end{qpsignature}
+Both options default to false; a bare key means true. Use them in the plot
+options. They are independent:
+\begin{itemize}
+\item Neither: absolute counts $n_i$ in each bin.
+\item Density only: $n_i/(N\Delta x)$, with total histogram area one.
+\item Cumulative only: running counts $\sum_{j\leq i}n_j$.
+\item Both: cumulative relative frequency $\sum_{j\leq i}n_j/N$, ending at one.
+\end{itemize}
+Here $N$ counts observations included in the histogram range and $\Delta x$
+is the native equal bin width. The combined mode is a binned cumulative
+ distribution, not an unbinned empirical CDF. Density is measured in inverse
+units of the horizontal variable. The shortcuts are exact aliases of
+\texttt{hist/density} and \texttt{hist/cumulative}; native options remain
+available and follow the usual option order. Use \texttt{=false} to disable
+an inherited setting. The default counts, bin selection and input detection
+are unchanged. The keys work with raw samples, coordinate observations and
+tables, including composable histograms.
+
+
+\paragraph{Native PGFPlots syntax.} The following examples are equivalent to
+using the quickplots shortcuts. Both the grouped \texttt{hist} syntax and
+individual native keys can be supplied in the plot-options argument:
+\begin{verbatim}
+% Probability density
+\histogram[][hist={density}]{1,2,2,3,3,4,5,6}
+% Cumulative counts
+\histogram[][hist={cumulative}]{1,2,2,3,3,4,5,6}
+% Cumulative probability
+\histogram[][hist={density,cumulative}]{1,2,2,3,3,4,5,6}
+% Equivalent individual keys
+\histogram[][hist/density,hist/cumulative]{1,2,2,3,3,4,5,6}
+\end{verbatim}
+These native options have been supported since histograms were introduced.
+The quickplots keys introduced in version 0.17 are convenience aliases;
+they do not change binning or normalization. The same forms work with
+\texttt{\textbackslash{}histogram+} inside shared axes.
+
+\begin{qpexample}{histogram}{classicthesis}
+\histogram[width=8cm,height=5cm,xlabel={Value},ylabel={Count}]
+  [hist={bins=5,data min=0,data max=10}]{2,3,4,4,5,6,9}
+\end{qpexample}
+
+\begin{qpexample}{histogram-density}{monai}
+\histogram[width=8cm,height=5cm,ylabel={Density}]
+  [hist={bins=4,data min=0,data max=8},quickplots/density]
+  {1,2,2,3,3,3,4,5,6,7}
+\end{qpexample}
+
+\begin{qpexample}{histogram-cumulative}{monai}
+\histogram[width=8cm,height=5cm,ylabel={Cumulative count}]
+  [hist={bins=4,data min=0,data max=8},quickplots/cumulative]
+  {1,2,2,3,3,3,4,5,6,7}
+\end{qpexample}
+
+\begin{qpexample}{histogram-cdf}{monai}
+\histogram[width=8cm,height=5cm,ylabel={Cumulative probability}]
+  [hist={bins=4,data min=0,data max=8},
+   quickplots/density,quickplots/cumulative]
+  {1,2,2,3,3,3,4,5,6,7}
+\end{qpexample}
+
+
+\subsubsection{Histogram annotations and fitted distributions}\label{histogram-fit}
+\begin{qpsignature}
+\texttt{quickplots/annotate=true|false}
+
+\texttt{quickplots/fit=normal|none}
+\end{qpsignature}
+Both features are opt-in. The bare \texttt{quickplots/annotate} key displays the actual native bin heights, including counts, density and cumulative values. The bare \texttt{quickplots/fit} key selects a normal distribution, as does \texttt{quickplots/fit=normal}; use \texttt{none} or \texttt{false} to disable it. The fit is estimated from the original finite observations, not the binned heights, using the maximum-likelihood mean and standard deviation (variance divided by $N$). If the sample variance is zero, the fitted curve is omitted with a warning. A nonzero bin range is still required by the native histogram handler.
+\begin{qpexample}{histogram-fit}{monai}
+\histogram[width=8cm,height=5cm,ylabel={Density}]
+  [hist={bins=6},quickplots/density,
+   quickplots/annotate,quickplots/fit=normal]
+  {1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7}
+\end{qpexample}
+For a density histogram the fit is the normal probability density $p(x)$. For counts it is $N\Delta x\,p(x)$, where $\Delta x$ is the native bin width. For cumulative histograms the fitted line is the normal CDF, multiplied by $N$ for cumulative counts or left normalized for cumulative probability. The plotted fit is restricted to the binning interval and contributes to automatic axis limits. Explicit limits take precedence. The fit is descriptive; it does not perform a goodness-of-fit test or infer a confidence interval. It uses numeric observations and the ordinary histogram coordinate system; custom symbolic or nonlinear histogram data transformations are not supported.
+\begin{qpexample}{histogram-fit-cdf}{monai}
+\histogram[width=8cm,height=5cm,ylabel={Probability}]
+  [hist={bins=6},quickplots/density,quickplots/cumulative,
+   quickplots/annotate,quickplots/fit]
+  {1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7}
+\end{qpexample}
+The fit is drawn in a darker shade of the series colour without an extra cycle entry or legend entry. Use \texttt{quickplots/fit style=\{dashed,thick\}} to customize it. The shared annotation options are \texttt{quickplots/annotation precision=2} (decimal precision) and \texttt{quickplots/annotation style=\{font=\textbackslash{}tiny\}} (TikZ node options). Annotations do not perform automatic collision avoidance; adjust panel spacing, axis limits or text size as needed. The features are also available with native \texttt{hist/density} and \texttt{hist/cumulative} and with \texttt{\textbackslash{}histogram+}.
+
+\subsection{\texorpdfstring{Box plots ---
+\texttt{\textbackslash{}boxplot}}{Box plots --- \textbackslash boxplot}}\label{boxplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}boxplot{[}axis{]}{[}plot{]}{[}table{]}\{observations\}{[}label{]}}
+
+\texttt{\textbackslash{}boxplot+{[}plot{]}{[}table{]}\{observations\}{[}label{]}}
+\end{qpsignature}
+
+Uses native statistics from PGFPlots. Quartiles, median, whiskers and
+outliers are computed using its estimator and outlier conventions (R7 at
+the tested compatibility level). A standalone box is vertical, at x=1
+with default x limits .3 and 1.7 and no x ticks. Add a tick and label to
+identify the group. In shared axes, successive boxes occupy native
+successive positions; set the \texttt{box} preset or
+\texttt{boxplot/draw\ direction=y}. For horizontal boxes set
+\texttt{boxplot/draw\ direction=x} on the axis. Whiskers should not be
+read as confidence intervals; consult the upstream statistics
+documentation for the estimator and whisker settings.
+
+\begin{qpexample}{box}{classicthesis}
+\boxplot[width=8cm,height=5cm,xtick={1},xticklabels={Sample},ylabel={Value}]
+  {1,2,2,3,3,3,4,5,16}
+\end{qpexample}
+
+\subsubsection{Automatic statistical annotations}\label{box-annotations}
+\begin{qpsignature}
+\texttt{quickplots/annotate=true|false}
+\end{qpsignature}
+Use the bare key to annotate the two whisker endpoints, lower and upper quartiles and median at their computed locations. Whisker endpoints need not be sample extrema. The annotations follow horizontal or vertical box orientation and the native estimator. To also annotate a mean, use \texttt{quickplots/annotate mean} in addition to \texttt{quickplots/annotate}; the mean must be available (choose a style with a mean marker or set \texttt{boxplot/average=auto}). The precision and annotation style keys are the same as for histograms. Labels are drawn after the axis clipping scope, leaving the data itself clipped. Close or identical values may overlap; change node styling or figure dimensions as needed.
+\begin{qpexample}{box-annotations}{monai}
+\boxplot[width=9cm,height=5.5cm,boxstyle=4,
+  xtick={1},xticklabels={Sample}]
+  [quickplots/annotate]{1,2,2,3,4,4,5,6,7,9,20}
+\end{qpexample}
+
+\subsubsection{Boxplot appearance presets}\label{boxstyles}
+
+\begin{qpsignature}
+\texttt{boxstyle=0|1|2|3|4|5|6|7|8|9}
+
+\texttt{quickplots/boxstyle=0|1|2|3|4|5|6|7|8|9}
+\end{qpsignature}
+
+The numeric selector changes box geometry and supplementary marks, not
+its theme or statistical estimator. Style 0 (the default) is the original
+Quickplots appearance. The nine additional presets are numbered in the
+reading order of the reference design. All use the active theme's series
+colours, typography and background. Contrasting marks in style 2 reuse
+the theme's background colour (white for themes without a coloured background).
+
+\begin{itemize}
+\item \textbf{1: Outline.} Unfilled box, median line, dashed uncapped whiskers; no outlier markers. Framed axes with horizontal grid.
+\item \textbf{2: Filled.} Filled box, contrasting median line and mean circle, dashed whiskers with solid caps, circular outliers. Same axis layout as 1.
+\item \textbf{3: Notched.} Translucent notched box, median line, mean square and solid uncapped whiskers; no outlier markers. Same axis layout as 1.
+\item \textbf{4: Box and samples.} Unfilled rectangular box, jittered observations, square mean, median line, uncapped whiskers and diamond outliers. Framed axes without grid.
+\item \textbf{5: Minimal summary.} No box; separated solid whiskers and a median circle. No outlier markers. Open left and bottom axes without grid.
+\item \textbf{6: Rug summary.} Individual observations drawn as horizontal strokes, thicker uncapped whiskers, a median square and square outliers. Same axis layout as 5.
+\item \textbf{7: Horizontal.} Unfilled notched boxes, jittered observations, solid capped whiskers and circular outliers. Category grid, no visible spines or numerical ticks by default.
+\item \textbf{8: Narrow.} Narrow unfilled boxes, dashed capped whiskers and mean circles, no median line or outlier marks. Framed axes with both major grids.
+\item \textbf{9: Notched and samples.} Unfilled notched boxes, solid uncapped whiskers, median lines and translucent circles for all observations, including outliers. Same axis layout as 8.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.68\textheight,keepaspectratio]{assets/boxstyles-gallery}
+\caption{The nine additional boxplot presets, compiled with the same MONAI theme and two illustrative sample sets. The supplied reference determines structure, not colours.}
+\label{fig:boxstyle-appearance}
+\end{figure}
+
+For standalone commands either the axis argument or the plot argument may
+contain the selector. To change the complete axes of a composed figure,
+place it in the enclosing \texttt{quickplots}, native axis, or
+\texttt{nextgroupplot} options. A selector in a \texttt{+} command changes
+only that series' geometry and marks, not the shared axis layout. For
+horizontal style 7, select the preset on the enclosing axis and use
+\texttt{ytick} and \texttt{yticklabels} for the groups. Native axis options
+can subsequently override the preset's limits, ticks and grid. The
+preset's explicit spine layout takes precedence over a theme's normal
+layout, including Doumont's detached default. A preamble selector sets
+the default box appearance; for shared axes use an explicit axis-level
+selector to also apply its axis layout.
+
+\begin{qpexample}{boxstyle-samples}{monai}
+\begin{quickplots}[boxstyle=4,
+  xtick={1,2},xticklabels={A,B}]
+  \boxplot+{1,2,2,3,4,4,5,6,7,9,20}
+  \boxplot+{3,4,5,5,6,7,7,8,9,10,20}
+\end{quickplots}
+\end{qpexample}
+
+\begin{qpexample}{boxstyle-horizontal}{dmol}
+\begin{quickplots}[boxstyle=7,
+  ytick={1,2},yticklabels={A,B}]
+  \boxplot+{1,2,2,3,4,4,5,6,7,9,20}
+  \boxplot+{3,4,5,5,6,7,7,8,9,10,20}
+\end{quickplots}
+\end{qpexample}
+
+The observations for styles 4, 6, 7 and 9 are collected from PGFPlots'
+actual finite sample array, including raw samples, coordinates and tables.
+Styles 4, 6 and 7 draw inliers with their observation marks and use native
+outlier markers for the remaining samples. Style 9 draws every finite
+observation using the same translucent circle, without a second outlier
+marker. Jitter is deterministic and affects only the categorical coordinate.
+The TeX statistics backend is selected for these four styles even under
+LuaLaTeX, to retain the sample array; no data file is read twice and no
+extra series or legend entry is created. For loaded tables use
+\texttt{\textbackslash{}usepackage\{pgfplotstable\}}. Only observations
+that can be represented on the selected axis scales should be used.
+
+Notches use median $\pm 1.57\,\mathrm{IQR}/\sqrt{n}$, limited to the
+quartile interval to avoid self-intersecting boxes at small sample sizes.
+They are a conventional approximate notch, not a separately validated
+confidence interval. Presets which hide outlier marks still calculate
+native whiskers and quartiles from the complete input. Use a sample-overlay
+style when individual data visibility is important. The styles
+\texttt{quickplots box observation} and \texttt{quickplots box rug} can
+be customized with \texttt{\textbackslash{}tikzset}. For very large samples,
+prefer ordinary boxes or cached plots.
+
+\paragraph{Semantic element colours.}
+The optional \texttt{quickplots/box colors=element} policy separates
+box fill/outline, median, whiskers and outlier marks. Its default remains
+\texttt{series}, retaining v0.20.1 appearance. The independent keys
+\texttt{quickplots/box color}, \texttt{box point color},
+\texttt{box outlier color}, \texttt{box median color} and
+\texttt{box whisker color} can be adjusted. MONAI's intended element
+colours are teal boxes, slate observations, amber outliers and a darker
+teal median. Observation overlays and special median glyphs use the same semantic roles,
+even in the boxplot styles with hand-drawn TikZ elements.
+
+The same nine appearance presets are shown with semantic element colouring in Figure~\ref{fig:boxstyle-semantic}. This is a colour-policy change, not a change to the statistical estimator.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.68\textheight,keepaspectratio]{assets/boxstyles-semantic-v0211}
+\caption{The same nine boxplot appearance presets as Figure~\ref{fig:boxstyle-appearance}, recoloured by statistical element: teal boxes, dark-teal medians, slate observations, and amber outliers. Geometry and sample data are unchanged.}
+\label{fig:boxstyle-semantic}
+\end{figure}
+
+\subsection{Stem plots --- \texttt{\textbackslash{}stemplot}}\label{stem}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}stemplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+
+\texttt{\textbackslash{}stemplot+{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+\end{qpsignature}
+
+The native PGFPlots \texttt{ycomb} handler draws a stem from the baseline to each
+observation, with an endpoint marker. The old \texttt{\textbackslash{}combplot}
+from v0.20.1 has been renamed \texttt{\textbackslash{}stemplot} to distinguish
+ordinary zero-baseline stems from the full-width comb visualization below.
+The original syntax, label, error bars, and \texttt{+} form are retained.
+
+\begin{qpexample}{comb}{textbook}
+\stemplot[width=8cm,height=5cm,ymin=0]{(0,1) (1,3) (2,2) (3,5)}
+\end{qpexample}
+
+\subsection{Dot-and-grid comb plots --- \texttt{\textbackslash{}combplot}}\label{combplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}combplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}}
+
+\texttt{\textbackslash{}combplot+{[}plot{]}{[}table{]}\{data\}}
+\end{qpsignature}
+
+A comb is a light horizontal dot chart: a shared numeric x-scale, one
+marker per observation, and ordinary horizontal category gridlines. Unlike
+horizontal bars, it does not draw full-length tracks behind individual
+observations. Supply pairs \texttt{(value,row)} or two-column numeric data.
+Set \texttt{ytick} and \texttt{yticklabels} to specify the category order;
+\texttt{quickplots/comb line color} is no longer needed. Use the same
+\texttt{xmin} and \texttt{xmax} for fair comparisons. The underlying
+numeric input is currently read by the Lua module, so compile with LuaLaTeX.
+The original zero-baseline display remains \texttt{\textbackslash{}stemplot}.
+
+\begin{qpexample}{comb-tracks}{doumont}
+\combplot[width=8cm,height=5cm,xmin=77,xmax=80,ytick={1,2,3,4,5},
+  yticklabels={Belgium,UK,Netherlands,Germany,France}]
+  {(79.2,5) (78.3,4) (78.0,3) (78.0,2) (77.9,1)}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Area plots ---
+\texttt{\textbackslash{}areaplot}}{Area plots --- \textbackslash areaplot}}\label{areaplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}areaplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+
+\texttt{\textbackslash{}areaplot+{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+\end{qpsignature}
+
+A line is closed using native \texttt{\textbackslash{}closedcycle} and
+filled at opacity .20 by default. The standalone command puts the axis
+on top of the fill; use the \texttt{area} preset on shared axes. Choose
+limits that include zero when zero is the intended baseline, and provide
+ordered x coordinates. This is a geometric fill, not a numerical
+integral. For an area between two arbitrary curves use PGFPlots' native
+\texttt{fillbetween} library directly. Adjust \texttt{fill},
+\texttt{draw} and \texttt{fill\ opacity} in the plot options.
+
+\begin{qpexample}{area}{infographic}
+\areaplot[ymin=0]{(0,1) (1,3) (2,2) (3,5)}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Scatter plots ---
+\texttt{\textbackslash{}scatterplot}}{Scatter plots --- \textbackslash scatterplot}}\label{scatterplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}scatterplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+
+\texttt{\textbackslash{}scatterplot+{[}plot{]}{[}table{]}\{data\}{[}label{]}}
+\end{qpsignature}
+
+Uses \texttt{only\ marks} and \texttt{mark=*}, with a default marker
+size of 2 pt.~Theme-specific marker outlines and fills preserve the
+visual identity of the selected theme. Use \texttt{mark=o},
+\texttt{mark=square*}, \texttt{mark\ size=...} and
+\texttt{mark\ options=\{draw=...,fill=...\}} to customize. To map an
+additional measured variable to colour or marker size, use the native
+PGFPlots scatter and point-meta options; quickplots does not infer such
+encodings.
+
+\begin{qpexample}{scatter}{bbc}
+\scatterplot{(0,.1) (1,1.2) (2,3.8) (3,9.1)}
+\end{qpexample}
+
+\subsection{Statistical scatter: centroid and covariance ellipses}\label{statsscatter}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}statsscatterplot{[}axis{]}{[}options{]}{[}table{]}\{data\}}
+
+\texttt{\textbackslash{}statsscatterplot+{[}options{]}{[}table{]}\{data\}}
+\end{qpsignature}
+
+This is a \emph{sample-covariance} display, not a KDE density estimate.
+For $n\geq2$ finite two-dimensional samples, the command computes the
+arithmetic centroid and the unbiased covariance matrix (divisor $n-1$).
+It draws the individual observations, then the $s$-sigma ellipses
+$(\mathbf{x}-\bar{\mathbf{x}})^T S^{-1}(\mathbf{x}-\bar{\mathbf{x}})=s^2$.
+Correlations rotate the ellipses. All contour outlines share the same style,
+are unfilled by default, and show $1\sigma$, $2\sigma$ etc. when
+\texttt{quickplots/values=auto} is enabled. The centroid is shown by default
+in amber using exactly the scatter marker shape and size; set
+\texttt{quickplots/stat mark=square*} to change both.
+
+\texttt{quickplots/sigma levels=\{1,2\}} (default) changes the levels;
+\texttt{quickplots/probability levels=\{0.68,0.95\}} instead requests
+ellipses enclosing those nominal probabilities \emph{under a bivariate
+normal model}. A 1-sigma ellipse encloses only about 39.35\% of the mass,
+not 68.27\%: the sigma is measured along the principal directions.
+Select \texttt{quickplots/spread=errorbars} for ordinary marginal standard
+deviation bars at the centroid or \texttt{spread=none} for the centroid only.
+\texttt{quickplots/centroid=false} removes it.
+
+\begin{qpexample}{statsscatter}{monai}
+\statsscatterplot[width=8cm,height=5cm,xlabel={$x$},ylabel={$y$}]
+  [quickplots/sigma levels={1,2,3},quickplots/values=auto,
+   quickplots/contour fill=true,quickplots/contour fill opacity=.10]
+  {(1,1) (2,1.3) (3,3) (4,3.8) (4.4,4.1)
+   (2,2.4) (3,2) (1.3,1.2) (2.9,3.2)}
+\end{qpexample}
+
+\subsection{Kernel density contours --- \texttt{\textbackslash{}kdecontour}}\label{kde}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}kdecontour{[}axis{]}{[}options{]}{[}table{]}\{data\}}
+
+\texttt{\textbackslash{}kdecontour+{[}options{]}{[}table{]}\{data\}}
+\end{qpsignature}
+
+The separate KDE command estimates a Gaussian-kernel, two-dimensional
+density. Its contours need not be ellipses and can represent multimodal
+or asymmetric data. \texttt{quickplots/probability levels=\{.50,.80,.95\}}
+(default) requests approximate integrated probability-mass boundaries,
+not density-height fractions. These levels are evaluated on a sampled grid;
+small grids or poorly resolved narrow peaks will reduce accuracy.
+\texttt{quickplots/kde samples=45} sets the default per-axis grid size;
+\texttt{kde bandwidth=auto} uses a Scott-rule bandwidth along each coordinate,
+or set a positive numerical bandwidth. More than one series of dense contours
+can be slow to compile. Fills are off by default, optional with
+\texttt{quickplots/contour fill=true}; labels are enabled by
+\texttt{quickplots/values=auto}. Raw points are shown by default, and
+\texttt{quickplots/show points=false} hides them. This implementation
+constructs the contour paths directly in memory, without PGFPlots' external
+contour temporary files. KDE and the dot-grid comb currently require LuaLaTeX.
+
+The following deliberately bimodal example contains two clusters with
+different covariance structure. Its separated high-density contours show
+why an ordinary covariance ellipse is not a substitute for KDE.
+
+\begin{qpexample}{kde-bimodal-v0211}{monai}
+\kdecontour[width=8cm,height=5cm,xlabel={$x$},ylabel={$y$}]
+  [quickplots/kde samples=65,
+   quickplots/probability levels={.35,.65,.90},
+   quickplots/contour fill=true,quickplots/values=auto]
+  {tests/kde-bimodal-v0211.dat}
+\end{qpexample}
+
+\subsection{Ensemble plots and statistical summaries}\label{ensembles}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}ensembleplot{[}axis{]}{[}options{]}{[}table{]}\{file\}}
+
+\texttt{\textbackslash{}summaryplot{[}axis{]}{[}options{]}{[}table{]}\{file\}}
+
+Both commands also have a composable \texttt{+} form.
+\end{qpsignature}
+
+Supply a numeric table with \texttt{x} as the first column and one
+realization per following column. CSV and whitespace-separated DAT tables
+are accepted; a nonnumeric header is skipped. Invalid or missing numeric
+cells in individual rows should be cleaned before plotting. The illustrative
+file \texttt{tests/ensemble-v021.csv} is shipped with the distribution.
+
+\texttt{\textbackslash{}ensembleplot} draws all members in a single subdued
+colour, with default opacity 0.08 and line width 0.45\,pt. Adjust
+\texttt{quickplots/ensemble color}, \texttt{ensemble opacity} or
+\texttt{ensemble line width}. Add an ordinary \texttt{\textbackslash{}lineplot+}
+for a highlighted realization; that overlay should have the same x-scale.
+
+\texttt{\textbackslash{}summaryplot} computes a row-wise median (default) or
+mean (\texttt{quickplots/center=mean}), with a 16th--84th-percentile
+uncertainty band (default). The summary uses linear interpolated empirical
+quantiles, or choose \texttt{quickplots/summary uncertainty=std|sem|minmax},
+where standard deviation is the sample standard deviation and SEM is its
+standard error. The optional
+\texttt{quickplots/quantile bands=\{\{.05,.95\},\{.25,.75\}\}}
+adds nested quantile bands from outer to inner. Choose
+\texttt{quickplots/uncertainty style=errorbars} to show vertical segments
+instead of a band. These descriptive intervals are not automatically
+confidence intervals for the estimated median or mean.
+
+\begin{qpexample}{ensemble-v021}{monai}
+\begin{quickplots}[width=8cm,height=5cm,xlabel=Epoch,ylabel=Prediction]
+  \ensembleplot+[quickplots/ensemble opacity=.11]{tests/ensemble-v021.csv}
+  \lineplot+[color=quickplotsMONAITeal,line width=1.6pt]
+    {(0,1.2) (1,1.5) (2,1.8) (3,2.0) (4,2.4)
+     (5,2.7) (6,2.95) (7,3.25) (8,3.40) (9,3.65)}
+\end{quickplots}
+\end{qpexample}
+
+\begin{qpexample}{summary-v021}{monai}
+\summaryplot[width=8cm,height=5cm,xlabel=Epoch,ylabel=Prediction]
+  [quickplots/center=median,quickplots/quantile bands={{.05,.95},{.25,.75}}]
+  {tests/ensemble-v021.csv}
+\end{qpexample}
+
+\subsection{Horizontal bars and inline table graphics}\label{bars-inline}
+
+Set \texttt{quickplots/orientation=horizontal} on a standalone
+\texttt{\textbackslash{}barplot} to use a categorical horizontal bar layout.
+For this mode supply pairs \texttt{(value,label)} or a two-column CSV
+with either \texttt{value,label} or \texttt{label,value}. The chart
+prepares the category tick labels and common numeric limits before opening
+its PGFPlots axis. Set \texttt{quickplots/bar track=true} for neutral
+full-length backgrounds. Add \texttt{quickplots/values=aligned} in the
+\emph{plot} options to align labels in a single right-hand column
+\emph{outside the axes}, rather than using space within the data area.
+The specialized categorical layout uses LuaLaTeX; ordinary vertical
+\texttt{\textbackslash{}barplot} and native \texttt{xbar} remain available
+without LuaLaTeX. For complex native shared axes, native
+\texttt{\textbackslash{}addplot[xbar]} is also available.
+
+\begin{qpexample}{bar-horizontal-v021}{monai}
+\barplot[quickplots/orientation=horizontal,width=8cm,height=5cm,
+  quickplots/bar track=true][quickplots/values=aligned]
+  {(82.2,Germany) (60.5,France) (58.8,UK)
+   (15.9,Netherlands) (10.2,Belgium)}
+\end{qpexample}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}inlinebar{[}options{]}\{value\}}
+
+\texttt{\textbackslash{}inlinecomb{[}options{]}\{value\}}
+\end{qpsignature}
+
+These very small TikZ graphics are designed for table cells and require no
+axis or Lua interpreter. Available options belong to
+\texttt{/quickplots/inline/}: \texttt{width} (3\,cm), \texttt{height}
+(7\,pt), \texttt{min} (0), \texttt{max} (100), \texttt{color}, and
+\texttt{track color}; \texttt{inlinecomb} also accepts
+\texttt{mark size}. Always use the same \texttt{min} and \texttt{max}
+across rows for a fair comparison. Values outside that range are clipped
+to the beginning or end of the track.
+
+\begin{qpexample}{inline-v021}{bbc}
+\begin{tabular}{lrl}
+Merchant banking & 34\% & \inlinebar[width=2.8cm,max=100]{34}\\
+Retail banking & 32\% & \inlinebar[width=2.8cm,max=100]{32}\\
+Insurance & 24\% & \inlinebar[width=2.8cm,max=100]{24}\\
+Asset management & 10\% & \inlinebar[width=2.8cm,max=100]{10}
+\end{tabular}
+\end{qpexample}
+
+
+\subsection{Uncertainty: error bars and bands}\label{uncertainty}
+
+Quickplots treats uncertainty as a property of a series. Both standalone and composable forms of line, smooth, constant, bar, stem, area and scatter plots support the following error-bar shortcuts. Shaded vertical bands are supported by line, smooth, constant and scatter plots. Native PGFPlots error bars remain available for other suitable native handlers, including three-dimensional data; the shortcuts do not attach artificial uncertainties to histograms or box plots.
+
+\subsubsection{Capless error bars}
+
+\texttt{quickplots/error caps=auto|true|false} uses theme-dependent
+defaults: off in Doumont, BBC, Infographic and MONAI; on in Textbook,
+ClassicThesis and DMOL; and native PGFPlots behaviour in Plain.
+\texttt{quickplots/error cap size=2pt} adjusts the enabled caps.
+An explicit \texttt{true} or \texttt{false} overrides the current theme.
+Native \texttt{error bars/error mark} remains available for specialized
+plot handlers. Statistical summary error segments have no caps.
+
+\subsubsection{Automatic detection and explicit directions}
+
+The default \texttt{quickplots/error bars=auto} recognizes coordinate uncertainty tuples written with PGFPlots' native \texttt{+-} notation. For literal numeric tuples, a direction is enabled if any of its uncertainties is nonzero. Separate upper and lower uncertainties use the native \texttt{+=} and \texttt{-=} notation. The values are magnitudes, not confidence levels or interval endpoints.
+
+\begin{qpexample}{uncertainty-auto}{monai}
+\scatterplot[xlabel={$x$},ylabel={$y$}]{
+    (1,2) +- (0.1,0.2)
+    (2,4) +- (0.2,0.3)
+    (3,6) +- (0.1,0.4)
+}
+\end{qpexample}
+
+Set \texttt{quickplots/error bars=x}, \texttt{y}, or \texttt{both} in the series options to force directions instead of detecting them. Use \texttt{quickplots/error bars=none} or \texttt{quickplots/uncertainty=none} to disable the convenience layer for that series. Native PGFPlots direction and error-mode options supplied explicitly still take precedence. For unusual macro-generated coordinates, specify the directions explicitly.
+
+\subsubsection{Uncertainties in tables}
+
+A literal CSV, DAT, TSV or inline table with a simple header can automatically supply uncertainty columns. Preloaded PGFPlots tables are also inspected. The recognized names are \texttt{dx}, \texttt{x\_error}, \texttt{xerr}, \texttt{dy}, \texttt{y\_error}, and \texttt{yerr}. Complete asymmetric pairs are \texttt{dx\_lower}/\texttt{dx\_upper}, \texttt{dy\_lower}/\texttt{dy\_upper}, \texttt{x\_error\_minus}/\texttt{x\_error\_plus}, and \texttt{y\_error\_minus}/\texttt{y\_error\_plus}. The lower and upper columns contain nonnegative error magnitudes, not absolute bounds. An explicit table mapping has priority over the header heuristic. The reader probes only the header, not all the numeric rows.
+
+\begin{qpexample}{uncertainty-asymmetric}{monai}
+\scatterplot[xlabel={$x$},ylabel={$y$}]{
+    x y dy_lower dy_upper \\
+    1 2 0.1 0.4 \\
+    2 4 0.4 0.2 \\
+    3 6 0.3 0.6 \\
+}
+\end{qpexample}
+
+Arbitrary column names such as \texttt{Std} require explicit mapping to the selected quantity. With a CSV file containing \texttt{Time,Mean,Std}, the following commands are equivalent. The first uses quickplots' explicit direction shortcut; the second uses native PGFPlots error-bar keys. The explicit \texttt{y error} mapping itself is also sufficient to enable vertical bars automatically.
+
+\begin{verbatim}
+\scatterplot[][quickplots/error bars=y]
+    [x=Time,y=Mean,y error=Std]{results.csv}
+
+\scatterplot[][error bars/.cd,y dir=both,y explicit]
+    [x=Time,y=Mean,y error=Std]{results.csv}
+\end{verbatim}
+
+Use native \texttt{x error plus}, \texttt{x error minus}, \texttt{y error plus} and \texttt{y error minus} for other asymmetric column names. Native \texttt{error bars/x explicit relative} and \texttt{error bars/y explicit relative} may be used for relative pointwise errors when the directions are also enabled. Quoted or multicomponent header names, data generated by arbitrary macros, and specialized table styles may require explicit mappings. No statistical meaning is inferred from a generic column named \texttt{Std} or \texttt{sigma}.
+
+\subsubsection{Fixed absolute and relative errors}
+
+\texttt{quickplots/x error} and \texttt{quickplots/y error} specify a fixed symmetric error in data units. The corresponding \texttt{quickplots/x relative error} and \texttt{quickplots/y relative error} keys specify a fractional error (e.g. 0.05 for five percent). These keys work on coordinates, tables and mathematical expressions. They automatically enable the specified directions. Each is a shortcut for the respective native \texttt{error bars/... fixed} or \texttt{... fixed relative} key together with the direction. If a fixed and explicit error are both available for a direction, the fixed quickplots setting wins unless native plot options override it. Relative errors follow PGFPlots' native convention; use absolute magnitudes for signed data if necessary.
+
+\begin{qpexample}{uncertainty-fixed}{textbook}
+\scatterplot[xlabel={$x$},ylabel={$y$}][
+    quickplots/x error=.15,
+    quickplots/y relative error=.08
+]{(1,2) (2,4) (3,6)}
+\end{qpexample}
+
+\subsubsection{Shaded uncertainty bands}
+
+Select \texttt{quickplots/uncertainty=band} in the series options to visualize vertical errors as a translucent polygon rather than error bars. Both sides of the interval must be supplied, through coordinates, mapped columns, detected columns, or fixed error settings. For asymmetric data the two sides are calculated independently by PGFPlots. The band is drawn behind the central curve, in its series colour, without additional plot counters or legend entries.
+
+\begin{qpexample}{uncertainty-band-data}{dmol}
+\lineplot[xlabel={$x$},ylabel={$f(x)$}][
+    quickplots/uncertainty=band
+]{
+    (1,2) +- (0,.25)
+    (2,3) +- (0,.6)
+    (3,5) +- (0,.4)
+    (4,4) +- (0,.5)
+}
+\end{qpexample}
+
+For data in a file, use the same table options as for error bars:
+
+\begin{verbatim}
+\lineplot[][quickplots/uncertainty=band]
+    [x=Time,y=Mean,y error=Std]{results.csv}
+\end{verbatim}
+
+For fixed uncertainty bands there are two shorter keys. \texttt{quickplots/band=0.5} selects a band of half-width 0.5 data units. \texttt{quickplots/relative band=0.1} selects a band with ten percent relative half-width. They are aliases for setting the vertical fixed error and selecting band mode. With the default settings, no error-bar caps are drawn. \texttt{quickplots/band opacity} has default 0.20; \texttt{quickplots/band style} supplies extra TikZ fill options. \texttt{quickplots/error style} supplies native error-bar styling, for example \texttt{line width=.8pt}.
+
+\begin{qpexample}{uncertainty-band-fixed}{classicthesis}
+\lineplot[domain=0:4,xlabel={$x$},ylabel={$f(x)$}][
+    quickplots/band=.5,
+    quickplots/band opacity=.25,
+    samples=60
+]{x^2/2}
+\end{qpexample}
+
+\begin{qpexample}{uncertainty-multiple}{monai}
+\begin{quickplots}[domain=0:5,xlabel={Time},ylabel={Response}]
+    \lineplot+[quickplots/relative band=.12]{2*exp(-x)+.5}
+    \lineplot+[quickplots/band=.18]{2*exp(-.65*x)+.7}
+    \legend{Model A,Model B}
+\end{quickplots}
+\end{qpexample}
+
+Bands use sampled error endpoints and connect them in input order. For smooth plots the boundaries are piecewise linear (increase sampling if necessary); constant plots use step-shaped boundaries. A scatter band is meaningful only for ordered samples with at least two valid points. For logarithmic axes, the error magnitudes refer to the original data units and all relevant endpoints must be positive. Specify \texttt{unbounded coords=jump} to preserve explicit gaps. Do not interpret a displayed band as a confidence interval unless the input uncertainty actually has that interpretation. Horizontal uncertainty bands and three-dimensional uncertainty surfaces are not part of this interface. The band uses PGFPlots' error-endpoint visualization phase, so the data are neither read nor evaluated a second time. No additional libraries or shell escape are required.
+
+\section{Reference: three-dimensional plots}\label{reference-3d}
+
+The six 3D forms emit \texttt{\textbackslash{}addplot3+}. Native tables
+may specify \texttt{x}, \texttt{y} and \texttt{z}. Standalone 3D
+commands select a 3D axis preset with boxed axes (centred perspective axes for linear Textbook plots),
+\texttt{view=\{45\}\{30\}} (25 degrees azimuth for linear Textbook), and 25 samples per dimension. For shared
+axes or group panels explicitly choose
+\texttt{quickplots/axis\ preset=3d} or a specialized preset. Contour
+presets use the top-down view \texttt{view=\{0\}\{90\}}. The axes and
+the field colormap belong to the enclosing axis, not the individual
+series.
+
+\subsection{\texorpdfstring{3D line plots ---
+\texttt{\textbackslash{}lineplot3}}{3D line plots --- \textbackslash lineplot3}}\label{lineplot3}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}lineplot3{[}axis{]}{[}plot{]}{[}table{]}\{data\}}
+\texttt{\textbackslash{}lineplot3+{[}plot{]}{[}table{]}\{data\}}
+
+Alias: \texttt{\textbackslash{}lineplotthree}
+\end{qpsignature}
+
+Draws a sharp spatial curve through coordinate triples or samples a
+parametric curve. \texttt{samples\ y=0} selects one-dimensional
+sampling. The digit \texttt{3} is parsed as a literal token after
+\texttt{\textbackslash{}lineplot}; the spelled-out alias is equivalent.
+The 3D command does not accept a trailing endpoint label. Use a native
+legend or a node for annotations. A parametric expression supplies three
+brace-delimited components; the parameter is \texttt{x} in this example.
+
+\begin{qpexample}{line3}{textbook}
+\lineplot3[width=8cm,height=5cm,domain=0:4*pi,zlabel={$z$}]
+  [samples=90]{({cos(deg(x))},{sin(deg(x))},{x})}
+\end{qpexample}
+
+\subsection{\texorpdfstring{3D scatter plots ---
+\texttt{\textbackslash{}scatterplot3}}{3D scatter plots --- \textbackslash scatterplot3}}\label{scatterplot3}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}scatterplot3{[}axis{]}{[}plot{]}{[}table{]}\{data\}}
+\texttt{\textbackslash{}scatterplot3+{[}plot{]}{[}table{]}\{data\}}
+
+Alias: \texttt{\textbackslash{}scatterplotthree}
+\end{qpsignature}
+
+Draws individual markers in three dimensions. Coordinate triples and
+tables containing three selected columns are the natural inputs. The
+view determines apparent overlap, and points may occlude each other. Use
+view angles, marker size, opacity and point-meta options to make the
+data interpretable.
+
+\begin{qpexample}{scatter3}{bbc}
+\scatterplot3{(0,0,0) (1,1,1) (2,1,3) (3,3,2) (2,3,1) (0,3,2)}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Mesh plots ---
+\texttt{\textbackslash{}meshplot}}{Mesh plots --- \textbackslash meshplot}}\label{meshplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}meshplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}}
+\texttt{\textbackslash{}meshplot+{[}plot{]}{[}table{]}\{data\}}
+\end{qpsignature}
+
+Uses the native \texttt{mesh} wireframe handler. For expressions,
+PGFPlots samples the rectangular domain; \texttt{samples} and
+\texttt{samples\ y} control the resolution. For data, the grid must be
+rectangular and ordered consistently. Set \texttt{mesh/cols} or
+\texttt{mesh/rows} and \texttt{mesh/ordering} when required. An
+arbitrary scattered point cloud is not automatically triangulated. The
+colour map encodes the scalar point-meta values, not the order of
+plotted series.
+
+\begin{qpexample}{mesh}{infographic}
+\meshplot[domain=-2:2,samples=17,samples y=17]{exp(-x^2-y^2)}
+\end{qpexample}
+
+The bundled \texttt{tests/grid.csv} is a small ordered 3-column grid,
+and the following example sets the grid width explicitly.
+
+\begin{qpexample}{grid}{plain}
+\meshplot[][mesh/cols=3][x=x,y=y,z=z]{tests/grid.csv}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Surface plots ---
+\texttt{\textbackslash{}surfaceplot}}{Surface plots --- \textbackslash surfaceplot}}\label{surfaceplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}surfaceplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}}
+\texttt{\textbackslash{}surfaceplot+{[}plot{]}{[}table{]}\{data\}}
+
+Alias: \texttt{\textbackslash{}surfplot}
+\end{qpsignature}
+
+Uses \texttt{surf} with \texttt{shader=flat} by default. Set
+\texttt{shader=interp} for native interpolated shading where
+appropriate. Change the continuous colormap and colour bar on the
+enclosing axis. Rectangular-grid and sampling requirements are identical
+to the mesh handler. Very high sampling resolution increases compilation
+cost and PDF size; it does not add accuracy to measured grid data.
+
+\begin{qpexample}{surface}{doumont}
+\surfaceplot[domain=-2:2,colorbar]{exp(-x^2-y^2)}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Contour plots ---
+\texttt{\textbackslash{}contourplot}}{Contour plots --- \textbackslash contourplot}}\label{contourplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}contourplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}}
+\texttt{\textbackslash{}contourplot+{[}plot{]}{[}table{]}\{data\}}
+\end{qpsignature}
+
+Displays isolines of a scalar field, normally viewed from above. The
+default backend computes ten contour levels; specify
+\texttt{contour/levels=\{...\}} for meaningful thresholds, or
+\texttt{contour/number=N} for a different level count. The following
+example was compiled with LuaLaTeX. The contour backend choices are
+described in \hyperref[contour-backends]{Contour backends}.
+
+\begin{qpexample}{contour}{bbc}
+\contourplot[domain=-2:2,samples=35,samples y=35]
+  [contour/levels={0.1,0.25,0.5,0.75,0.9}]{exp(-x^2-y^2)}
+\end{qpexample}
+
+Precomputed contour polylines can also be plotted with both engines. The
+bundled prepared data contains separate ordered curves, with blank lines
+separating disconnected curves. Do not pass an unprocessed rectangular
+grid to the prepared backend.
+
+\begin{qpexample}{prepared}{doumont}
+\contourplot[][quickplots/contour backend=prepared]{tests/prepared-contours.dat}
+\end{qpexample}
+
+\subsection{\texorpdfstring{Filled contour plots ---
+\texttt{\textbackslash{}filledcontourplot}}{Filled contour plots --- \textbackslash filledcontourplot}}\label{filledcontourplot}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}filledcontourplot{[}axis{]}{[}plot{]}{[}table{]}\{data\}}
+
+\texttt{\textbackslash{}filledcontourplot+{[}plot{]}{[}table{]}\{data\}}
+\end{qpsignature}
+
+Uses the native \texttt{contour\ filled} handler, with ten levels by
+default. The standalone command chooses the top-down view and adds a
+colour bar. Use \texttt{contour/number} or explicit contour levels as
+appropriate. Filled contours do not need Gnuplot or Lua-calculated
+contour lines; they work under both tested engines. The continuous
+colormap and the contour levels are separate choices: select meaningful
+boundaries and a readable colour scale.
+
+\begin{qpexample}{filledcontour}{classicthesis}
+\filledcontourplot[width=7cm,height=5cm,domain=-2:2]
+  [contour/number=12]{exp(-x^2-y^2)}
+\end{qpexample}
+
+\subsection{Combining 3D series}\label{shared-3d}
+
+The same \texttt{quickplots} environment accepts all 3D series. Select a
+shared \texttt{3d} preset and one viewing angle. For a top-down overlay
+of contour lines and filled contours select the \texttt{filledcontour}
+preset; choose consistent point-meta ranges for comparable colour
+scales. No series can have its own viewing angle within one axis.
+
+\begin{qpexample}{shared3}{classicthesis}
+\begin{quickplots}[quickplots/axis preset=3d,
+    width=8cm,height=5cm,domain=0:4*pi,view={45}{30}]
+  \lineplot3+[samples=90]{({cos(deg(x))},{sin(deg(x))},{x})}
+  \scatterplot3+{(1,0,0) (0,1,1) (-1,0,2)}
+\end{quickplots}
+\end{qpexample}
+
+\subsection{Contour backends}\label{contour-backends}
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/contour\ backend=auto\textbar{}lua\textbar{}gnuplot\textbar{}prepared}
+(initially \texttt{auto})
+\end{qpsignature}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Meaning
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Requirements
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+\texttt{auto} & Lua on LuaTeX; Gnuplot otherwise & Engine-dependent \\
+\warpprintonly{\hline}
+\texttt{lua} & Native \texttt{contour\ lua} & LuaLaTeX, no shell
+escape \\
+\warpprintonly{\hline}
+\texttt{gnuplot} & Native \texttt{contour\ gnuplot} & Gnuplot installed,
+shell escape \\
+\warpprintonly{\hline}
+\texttt{prepared} & Native \texttt{contour\ prepared} & Already
+calculated polylines \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+Set the backend globally, on the axis, or literally in the series
+options. Lua-generated auxiliary files must be discoverable; compile
+from the document directory if separate output paths cause trouble. For
+the Gnuplot route only, \texttt{pdflatex\ -shell-escape\ main.tex} can
+be used with trusted source files and Gnuplot installed. The Gnuplot
+route has not been tested in the release environment. The prepared and
+Lua routes have been tested. The separate \texttt{filledcontourplot}
+command uses its own native handler and is not controlled by this key.
+
+\section{Reference: environments and axes}\label{reference-environments}
+
+\subsection{The quickplots environment}\label{quickplots-environment}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}begin\{quickplots\}{[}\textless{}axis\ options\textgreater{}{]}}
+
+\texttt{\textless{}series\ commands\ and\ native\ axis\ content\textgreater{}}
+
+\texttt{\textbackslash{}end\{quickplots\}}
+\end{qpsignature}
+
+Wraps \texttt{tikzpicture} and \texttt{axis}, applying the selected
+theme and colour cycle. The contents may include any \texttt{+} command,
+native \texttt{\textbackslash{}addplot}, native annotations,
+\texttt{\textbackslash{}legend} or
+\texttt{\textbackslash{}addlegendentry}. Do not use standalone
+quickplots commands inside it. Standard native axis keys apply. A
+literal \texttt{quickplots/theme=NAME} option affects this axis locally
+and does not change the default for subsequent figures.
+
+For grouped bars use the \texttt{bar} preset; for stacked bars set
+\texttt{ybar\ stacked} after the preset. The stacking option belongs on
+the enclosing axis.
+
+\begin{qpexample}{stacked}{bbc}
+\begin{quickplots}[quickplots/axis preset=bar,ybar stacked,ymin=0]
+  \barplot+{(1,2) (2,3) (3,1)}
+  \barplot+{(1,4) (2,1) (3,3)}
+  \legend{A,B}
+\end{quickplots}
+\end{qpexample}
+
+For multiple statistical distributions, choose a box-plot preset and
+identify the native successive box positions with ticks and tick labels.
+Do not apply the narrow standalone box limits to an axis containing
+several boxes.
+
+\begin{qpexample}{boxes}{textbook}
+\begin{quickplots}[quickplots/axis preset=box,width=8cm,height=5cm,
+    xtick={1,2},xticklabels={A,B}]
+  \boxplot+{1,2,2,3,4,5,6}
+  \boxplot+{2,3,3,4,5,6,7}
+\end{quickplots}
+\end{qpexample}
+
+\subsection{The quickgroups environment}\label{quickgroups-environment}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}begin\{quickgroups\}{[}\textless{}group\ and\ common\ axis\ options\textgreater{}{]}}
+
+\texttt{\textbackslash{}nextgroupplot{[}\textless{}panel\ options\textgreater{}{]}}
+
+\texttt{\textless{}series\textgreater{}}
+
+\texttt{\textbackslash{}end\{quickgroups\}}
+\end{qpsignature}
+
+Wraps \texttt{tikzpicture} and \texttt{groupplot}. Supply
+\texttt{group\ style=\{group\ size=...\ by\ ...,\warpprintonly{\allowbreak}horizontal\ sep=...,\warpprintonly{\allowbreak}vertical\ sep=...\}}.
+The native \texttt{\textbackslash{}nextgroupplot} command starts each
+panel; a group can contain plots of different types. All group-wide axis
+options are inherited by the panels; local panel keys override them. Use
+a literal \texttt{quickplots/theme=NAME} inside a panel to select its
+theme independently. The cycle resets at every panel.
+
+Group layout keys (\texttt{group\ style}, \texttt{group/...}, and the
+supported trim-axis-group keys) must be visible literally in the
+environment options, not hidden in style aliases. Use explicit
+\texttt{width} and \texttt{height} for compact panels: the Textbook
+fixed dimensions and ClassicThesis relative dimensions may be too large
+for adjacent plots. Native groupplots alignment and shared-label
+settings remain available. Refer to the
+\href{https://tikz.dev/pgfplots/libs-groupplots}{groupplots library
+documentation} for detailed layout options.
+
+\subsection{Native axis interoperability}\label{native-axis}
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/axis/current}
+
+\texttt{/pgfplots/quickplots/axis\ theme=\textless{}theme\textgreater{}}
+\end{qpsignature}
+
+An ordinary PGFPlots axis can mix \texttt{+} commands and native
+\texttt{\textbackslash{}addplot} calls. \texttt{quickplots/axis/current}
+applies the current axis theme, installs the selected cycle when enabled
+and sets the box direction to vertical. The \texttt{axis\ theme} key
+selects a named theme and applies that style. A raw axis with neither
+key is otherwise unchanged; the \texttt{+} commands use their selected
+theme for series colours and styles without changing the colours of
+ordinary \texttt{\textbackslash{}addplot} calls. Use
+\texttt{quickplots/cycles=native} if the raw axis's custom cycle should
+be used by quickplots series as well.
+
+\begin{qpexample}{native}{doumont}
+\begin{tikzpicture}
+  \begin{axis}[quickplots/axis/current,domain=0:3]
+    \lineplot+{x^2}
+    \addplot+[dashed,mark=none]{2*x};
+    \legend{Quadratic,Linear}
+  \end{axis}
+\end{tikzpicture}
+\end{qpexample}
+
+\subsection{Axis presets}\label{axis-presets}
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/axis\ preset=\textless{}name\textgreater{}}
+\end{qpsignature}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Name
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Defaults and purpose
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+\texttt{bar} & \texttt{ybar}, x-limit enlargement .18; use later
+\texttt{xbar} or \texttt{ybar\ stacked} if needed \\
+\warpprintonly{\hline}
+\texttt{histogram} & \texttt{ybar\ interval}, ordinary tick labels, zero
+lower y limit on linear axes; some themes suppress x grids \\
+\warpprintonly{\hline}
+\texttt{box} & vertical box direction without the standalone single-box
+limits \\
+\warpprintonly{\hline}
+\texttt{area} & axes drawn above fill \\
+\warpprintonly{\hline}
+\texttt{3d} & boxed axes (centred for linear Textbook plots), \texttt{view=\{45\}\{30\}} (Textbook linear: 25 degrees azimuth), 25 samples in x
+and y, themed field colormap \\
+\warpprintonly{\hline}
+\texttt{line3} & 3D settings and \texttt{samples\ y=0} \\
+\warpprintonly{\hline}
+\texttt{scatter3}, \texttt{mesh}, \texttt{surface} & 3D settings \\
+\warpprintonly{\hline}
+\texttt{contour} & 3D settings and top-down view \\
+\warpprintonly{\hline}
+\texttt{filledcontour} & contour view plus colour bar \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+Presets are applied during axis creation. Later explicit axis keys
+override their settings. For native and wrapped axes, set the preset
+before a custom cycle or colormap so that preset defaults do not replace
+the explicit choice. Standalone commands apply their respective defaults
+automatically. The \texttt{box} preset is deliberately broader than the
+one-box standalone defaults.
+
+\subsection{Linear, semilogarithmic and log--log axes}\label{axis-scales}
+
+An axis scale is independent of the plot handler. Quickplots forwards the
+scale choice to PGFPlots before any data are processed. Both the native
+mode keys and the convenience key are supported; no coordinates or table
+columns need to be manually logarithmized.
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/scale=\textless{}linear|semilogx|semilogy|loglog\textgreater{}}
+\end{qpsignature}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.40}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.60}}}
+\toprule\noalign{}
+\textbf{Scale value} & \textbf{Equivalent native PGFPlots options} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+\texttt{linear} & \texttt{xmode=linear,ymode=linear} \\
+\warpprintonly{\hline}
+\texttt{semilogx} & \texttt{xmode=log,ymode=linear} \\
+\warpprintonly{\hline}
+\texttt{semilogy} & \texttt{xmode=linear,ymode=log} \\
+\warpprintonly{\hline}
+\texttt{loglog} & \texttt{xmode=log,ymode=log} \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+\paragraph{Standalone plots.} Place either form in the first optional
+argument. The two examples below are equivalent, including the theme's
+axis placement.
+
+\begin{qpexample}{scale-loglog}{textbook}
+\lineplot[quickplots/scale=loglog,
+  domain=1:100,xlabel={$x$},ylabel={$x^2$}]{x^2}
+\end{qpexample}
+
+\begin{verbatim}
+\lineplot[xmode=log,ymode=log,
+  domain=1:100,xlabel={$x$},ylabel={$x^2$}]{x^2}
+\end{verbatim}
+
+\paragraph{Shared axes and panel scales.} Set the scale on the enclosing
+\texttt{quickplots} or native \texttt{axis} environment, or on an individual
+\texttt{\textbackslash{}nextgroupplot}. Every series on that axis shares its
+coordinate transformation. The same scale key in a \texttt{+} series
+argument is an error, as are native \texttt{xmode}, \texttt{ymode},
+\texttt{zmode} and logarithm-base keys there.
+
+\begin{qpexample}{scale-panels}{textbook}
+\begin{quickgroups}[
+  group style={group size=2 by 2,horizontal sep=1.3cm,vertical sep=1cm},
+  width=5.1cm,height=3.7cm,domain=1:100]
+  \nextgroupplot[quickplots/scale=linear,title={Linear}]
+    \lineplot+{x^2}
+  \nextgroupplot[xmode=log,title={Semilog x}]
+    \lineplot+{x^2}
+  \nextgroupplot[quickplots/scale=semilogy,title={Semilog y}]
+    \lineplot+{x^2}
+  \nextgroupplot[xmode=log,ymode=log,title={Log--log}]
+    \lineplot+{x^2}
+\end{quickgroups}
+\end{qpexample}
+
+\begin{verbatim}
+\begin{quickplots}[quickplots/scale=loglog,domain=1:100,clip=false]
+  \lineplot+{x^(-1)}[$x^{-1}$]
+  \lineplot+{x^(-2)}[$x^{-2}$]
+\end{quickplots}
+\end{verbatim}
+
+Native \texttt{semilogxaxis}, \texttt{semilogyaxis} and \texttt{loglogaxis}
+remain supported with composable commands. Use \texttt{quickplots/axis/current}
+to apply the selected theme in a native axis. Setting
+\texttt{\textbackslash{}pgfplotsset\{\warpprintonly{\allowbreak}quickplots/scale=loglog\}} outside an axis
+establishes a scoped default for the quickplots standalone commands and
+both wrappers. Native axes keep PGFPlots' own defaults. Explicit axis
+options override that quickplots default; group-wide scale options precede
+panel options. For example, \texttt{quickplots/scale=loglog,ymode=linear}
+selects semilog x. Prefer one notation per axis for clarity. Native
+\texttt{axis} itself starts with linear x and y, so a bare global
+\texttt{xmode=log} is not a substitute for an axis option.
+
+\paragraph{Domains, sampling and logarithm bases.} All coordinates on a
+logarithmic axis must be strictly positive. Set a positive expression
+domain and positive limits wherever applicable. Native PGFPlots handles
+sampling, logarithm evaluation, tick positions, nonpositive points and
+warnings; quickplots neither resamples supplied data nor replaces zero
+with an arbitrary positive number. Use native \texttt{log basis x},
+\texttt{log basis y}, and \texttt{log basis z} for alternative bases.
+For exact sample positions, use explicit \texttt{samples at} or a table.
+A logarithmic axis changes the coordinate scale, not a histogram's bin
+edges or a box plot's statistical definition. Zero-count bins, nonpositive
+observations and zero baselines for bars, combs and areas need particular
+care. Choose a physically meaningful positive lower limit where the
+native handler supports it, or use a linear scale. The histogram preset
+omits its usual zero lower limit when y is logarithmic. Direct labels
+remain available at valid plotted points.
+
+\paragraph{Three-dimensional axes.} The shortcut affects x and y only;
+set \texttt{zmode=log} independently, or use all three native mode keys.
+For surfaces, ensure the sampled x, y and z coordinates are positive on
+any log-scaled dimension. The Textbook theme uses edge axes in 2D and a
+boxed frame in 3D whenever a relevant dimension is logarithmic, rather
+than an origin that cannot exist on that scale. Explicit native axis
+placement options can still override the theme.
+
+\begin{verbatim}
+\surfaceplot[xmode=log,ymode=log,zmode=log,
+  domain=1:10,y domain=1:10]{x*y}
+\end{verbatim}
+
+\subsection{Legend placement and collision avoidance}\label{legend-placement}
+
+Quickplots containers search for an unobstructed internal legend position by
+ default in 2D. If no candidate is free, the default fallback is external east.
+ Three-dimensional plots default to external east without a collision search. The legend is still the native PGFPlots
+matrix. Use \texttt{\textbackslash{}legend}, \texttt{\textbackslash{}addlegendentry}
+or \texttt{legend entries}; the library does not automatically create entries.
+The external legend contributes to the picture's bounding box. Native
+\texttt{legend columns}, \texttt{legend cell align} and styling keys remain available.
+
+\begin{qpexample}{legend-outside}{textbook}
+\begin{quickplots}[quickplots/legend=outside,domain=0:4,width=8cm,height=5cm]
+  \lineplot+{x^2}
+  \lineplot+{2*x}
+  \legend{Theory,Simulation}
+\end{quickplots}
+\end{qpexample}
+
+\begin{qpsignature}
+\texttt{quickplots/legend=outside|auto|preferred|manual}
+
+\emph{Default: auto in 2D, outside in 3D. Axis-wide key.}
+\end{qpsignature}
+
+\texttt{outside} positions the native legend externally.
+\texttt{auto} searches the configured internal locations for a free position.
+\texttt{preferred} first evaluates the actual native legend position, including
+an arbitrary position specified using \texttt{legend style}; if that position
+is obstructed, it searches the alternatives. \texttt{manual} restores the
+native default north-east position and performs no collision search.
+Apply native position keys after the quickplots mode key to override its
+initial position. A native \texttt{legend pos} or \texttt{legend style} may
+override the implicit automatic default when it specifies an explicit position. An explicitly requested auto mode searches regardless of the initial native position; preferred mode tests that position first. For example:
+
+\begin{verbatim}
+\pgfplotsset{quickplots/legend=manual}
+\begin{quickplots}[legend style={at={(.65,.25)},anchor=center}]
+  \lineplot+{x^2}
+  \lineplot+{2*x}
+  \legend{Theory,Simulation}
+\end{quickplots}
+\end{verbatim}
+
+\begin{qpexample}{legend-auto}{textbook}
+\begin{quickplots}[quickplots/legend=auto,
+  domain=0:4,width=8cm,height=5cm]
+  \lineplot+{x^2}
+  \lineplot+{2*x}
+  \legend{Theory,Simulation}
+\end{quickplots}
+\end{qpexample}
+
+\begin{qpexample}{legend-preferred}{textbook}
+\begin{quickplots}[quickplots/legend=preferred,
+  legend pos=south east,domain=0:4,width=8cm,height=5cm]
+  \lineplot+{x^2}
+  \lineplot+{2*x}
+  \legend{Theory,Simulation}
+\end{quickplots}
+\end{qpexample}
+
+\paragraph{Candidate positions and fallback.}
+All these keys are axis-wide; place them in the standalone command's first
+optional argument, on the shared axis, or on \texttt{\textbackslash{}nextgroupplot}.
+They may also be set globally using \texttt{\textbackslash{}pgfplotsset}.
+
+\begin{qpsignature}
+\texttt{quickplots/legend candidates=\{north east,north west,...\}}
+
+\emph{Default: north east, north west, south east, south west, north, south, east, west, center.}
+\end{qpsignature}
+
+The order is the tie breaker: the first collision-free candidate is chosen.
+Restrict the list to maintain a preferred layout across figures. With
+\texttt{preferred}, the actual requested native position is tested before
+this list, even if it is already outside the axis.
+
+\begin{qpsignature}
+\texttt{quickplots/legend clearance=\textless{}dimension\textgreater{}}
+
+\emph{Default: 3pt.}
+\end{qpsignature}
+
+Sets the search clearance around the measured legend rectangle and the inset
+of internal candidates. It also sets the gap for a searched external fallback.
+
+\begin{qpsignature}
+\texttt{quickplots/legend fallback=outside|minimum overlap|warn}
+
+\emph{Default: outside.}
+\end{qpsignature}
+
+If no internal candidate is free, \texttt{outside} places the legend externally;
+\texttt{minimum overlap} uses the feasible candidate intersecting the fewest
+geometry elements; \texttt{warn} does the same and issues a compilation warning.
+If the legend is too large to fit any internal candidate, outside placement
+is used regardless of the fallback policy. No data or axis limits are altered.
+
+\begin{qpsignature}
+\texttt{quickplots/legend location=east|west|north|south}
+
+\emph{Default: east.}
+\end{qpsignature}
+
+Sets the side for outside mode and an outside fallback. Outside positions
+are based on the axis rectangle, not on surrounding tick labels, titles,
+colour bars or other panels. Adjust native legend shifts or use another side
+if necessary. Group plots have fixed panel separation; increase
+\texttt{horizontal sep} or \texttt{vertical sep} when external legends occupy
+space between adjacent panels.
+
+\begin{verbatim}
+\pgfplotsset{
+  quickplots/legend=auto,
+  quickplots/legend candidates={north east,north west,north},
+  quickplots/legend fallback=outside,
+  quickplots/legend clearance=4pt,
+  quickplots/legend location=south
+}
+\end{verbatim}
+
+\paragraph{Geometry and limitations.}
+The 2D search uses canvas-space plot geometry after PGFPlots has processed
+coordinates. Straight segments use a segment--rectangle intersection test;
+Bezier curves use their control-hull bounding rectangle, and filled subpaths,
+including bars and boxes, use conservative bounding rectangles. Markers and
+stems contribute their painted paths. The actual native legend matrix is
+measured when it is assembled and then translated once. The search does not
+read tables again, resample functions, or perform a separate compilation pass.
+It works with logarithmic and reversed axes. The score counts intersections,
+not the area or length of overlap. Conservative bounds may reject a genuinely
+free region. Direct labels, other text nodes, external graphics, custom drawing
+commands and surrounding axis descriptions are not guaranteed to be included.
+The search is skipped when no legend is requested and for named exported legends
+(\texttt{legend to name}). Non-rectangular legend shapes keep native placement.
+
+\paragraph{Three-dimensional axes.}
+Automatic and preferred search are implemented only for native 2D axes.
+On a 3D axis (including top-down contour plots), both modes fall back to the
+configured outside side. Outside mode and native manual placement
+work in both dimensions. There is no projected 3D collision search.
+
+\begin{qpexample}{legend-three}{classicthesis}
+\begin{quickplots}[quickplots/axis preset=3d,
+  width=7cm,height=5cm,domain=0:6]
+  \lineplot3+[samples=60]{({cos(deg(x))},{sin(deg(x))},{x})}
+  \scatterplot3+{(1,0,0) (0,1,1) (-1,0,2)}
+  \legend{Curve,Points}
+\end{quickplots}
+\end{qpexample}
+
+
+\subsection{Externalizing and caching figures}\label{external-cache}
+
+The native TikZ externalization library can save each complete picture as a
+separate vector PDF. Quickplots supplies the picture boundaries and automatic
+names for its standalone commands and both environments. Cached pictures are
+included instead of being evaluated and drawn again. A whole shared axis or
+plot group is cached as one picture, not one file per series.
+
+\begin{qpsignature}
+\texttt{quickplots/cache=off|auto|manual}
+
+\emph{Default: off. Preamble-only configuration.}
+\end{qpsignature}
+
+Set the cache mode and directory before the document begins. In
+\texttt{auto} mode, TikZ starts a separate LaTeX process when an image is
+missing or out of date. \texttt{manual} uses the native list-and-make mode:
+the main run writes a Makefile and external compilation is launched by Make.
+\texttt{off} draws pictures normally. No shell escape is needed in off mode,
+or to include already valid PDFs. Use shell escape only for trusted projects.
+
+\begin{verbatim}
+\documentclass{article}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,
+  quickplots/cache=auto,
+  quickplots/external directory=figures/}
+\begin{document}
+\lineplot[quickplots/filename=quadratic,domain=0:3]{x^2}
+\end{document}
+\end{verbatim}
+
+Create the directory before compiling, for example \texttt{mkdir -p figures}
+on Unix. For automatic generation, compile with \texttt{lualatex -shell-escape main.tex}
+or \texttt{pdflatex -shell-escape main.tex}. To use the manual mode, replace
+\texttt{auto} with \texttt{manual} and execute:
+
+\begin{verbatim}
+lualatex -no-shell-escape main.tex
+make -j4 -f main.makefile
+lualatex -no-shell-escape main.tex
+\end{verbatim}
+
+The first manual run may contain missing-picture placeholders or the previously
+cached figure. Always run Make before the final LaTeX pass when a figure has
+changed. The Makefile uses the active TeX engine. The compatibility alias
+\texttt{quickplots/externalize=true} selects auto mode; \texttt{false} selects off.
+
+\begin{qpsignature}
+\texttt{quickplots/external directory=\textless{}path/\textgreater{}}
+
+\emph{Default: figures/. Preamble-only; directory must exist.}
+\end{qpsignature}
+
+\begin{qpsignature}
+\texttt{quickplots/filename=\textless{}name\textgreater{}}
+
+\emph{Optional unique name, without PDF extension. Picture-wide key.}
+\end{qpsignature}
+
+The generated file is, for example, \texttt{figures/quadratic.pdf}.
+Without a name the library assigns job-based sequential names. Explicit
+names are preferable when figures are reordered. Use distinct names in each
+project and separate directories for different documents if names might clash.
+The \texttt{+} commands do not make separate cache files. In a native TikZ
+picture use \texttt{\textbackslash{}tikzsetnextfilename} and the native
+externalization interface. Unnamed native pictures are not exported by the
+quickplots cache configuration.
+
+\begin{verbatim}
+\begin{quickplots}[quickplots/filename=comparison,domain=0:4]
+  \lineplot+{x^2}
+  \lineplot+{2*x}
+  \legend{Theory,Simulation}
+\end{quickplots}
+\end{verbatim}
+
+\paragraph{Invalidation and dependencies.}
+TikZ checks the picture source. Quickplots also inserts a fingerprint of its
+library, theme, selected quickplots settings, picture options, and recognized
+literal CSV, DAT, TSV, TXT or TABLE file arguments. Changing one of these data
+files invalidates the dependent pictures without resampling any functions.
+For additional dependencies, extensionless files, macro-derived filenames,
+preloaded tables and auxiliary inputs, declare the source files explicitly:
+
+\begin{qpsignature}
+\texttt{quickplots/dependencies=\{file1,file2,...\}}
+
+\emph{Default: empty. Picture-wide list of additional files.}
+\end{qpsignature}
+
+\begin{verbatim}
+\pgfplotstableread{results.dat}\mydata
+\lineplot[quickplots/filename=rdf,
+  quickplots/dependencies={results.dat,settings.tex}]
+  [][x=r,y=rdf]{\mydata}
+\end{verbatim}
+
+The source of arbitrary user macros, native global styles, custom colour
+redefinitions, fonts, and inputs hidden inside macros cannot in general be
+inferred from the picture token list. Change a global revision string to
+invalidate all quickplots images affected by such changes, or force individual
+pictures to regenerate. The library never executes untrusted data files as
+shell commands; the native externalization tool executes the document's TeX
+compiler as part of the selected build mode.
+
+\begin{qpsignature}
+\texttt{quickplots/cache revision=\textless{}string\textgreater{}}
+
+\emph{Default: empty. Change in the preamble to invalidate the cache.}
+\end{qpsignature}
+
+\begin{qpsignature}
+\texttt{quickplots/force remake=true|false}
+
+\emph{Default: false. Picture-wide key; remove after rebuilding.}
+\end{qpsignature}
+
+\begin{verbatim}
+\lineplot[quickplots/filename=rdf,quickplots/force remake]{results.dat}
+\end{verbatim}
+
+For a full rebuild in manual mode use \texttt{make -B -f main.makefile}.
+Alternatively remove the cached PDF and rebuild. Keep the associated MD5 and
+DEPTH files beside the PDFs. The cache uses native TikZ externalization, so
+its restrictions on complex macro contexts, labels/references, nested pictures
+and output directories still apply. The Lwarp manual uses live plots with
+caching off; combined Lwarp/externalization builds are not supported here.
+The native \href{https://tikz.dev/library-external}{external library manual}
+contains further details.
+
+\subsection{Draft mode}\label{draft-mode}
+
+\begin{qpsignature}
+\texttt{quickplots/draft=true|false}
+
+\emph{Initially false; global or picture-local. The bare key means true.}
+\end{qpsignature}
+
+Draft mode is useful when editing a document containing expensive figures. Like the draft option of the graphics packages, it replaces each complete quickplots picture with an outlined reference box. Unlike externalization, it does not load a cached PDF, evaluate expressions, read plot data, render axes or calculate legends. No shell escape is needed. The draft setting takes precedence over caching for that picture; cached files are not changed. The actual figure can be restored by setting \texttt{quickplots/draft=false}.
+
+\begin{verbatim}
+% Preamble: skip all quickplots pictures.
+\pgfplotsset{quickplots/draft=true}
+
+% Render one figure even while drafting.
+\lineplot[quickplots/draft=false]{x^2}
+\end{verbatim}
+
+\begin{qpexample}{draft-placeholder}{plain}
+\lineplot[quickplots/draft,quickplots/filename=rdf,
+  width=7cm,height=4cm]{missing-data.csv}
+\end{qpexample}
+
+The filename is optional and appears inside the box if given. Draft mode covers all fifteen standalone commands, the \texttt{quickplots} environment, and \texttt{quickgroups} as a single picture. For grouped plots, a literal group size and horizontal/vertical separations are used to estimate the full dimensions. Individual panel options are not executed. The nominal width and height follow explicit picture options or the theme's defaults; axis labels, legends, nonuniform panels and custom styles can alter the final bounding box. For precise layout, specify the complete placeholder dimensions using the following keys:
+
+\begin{qpsignature}
+\texttt{quickplots/draft width=\textless{}dimension\textgreater{}}
+
+\texttt{quickplots/draft height=\textless{}dimension\textgreater{}}
+
+\emph{Initially empty; override the entire placeholder size.}
+\end{qpsignature}
+
+\begin{verbatim}
+\begin{quickgroups}[quickplots/draft,
+  group style={group size=2 by 1,horizontal sep=1cm},
+  width=5cm,height=4cm,quickplots/draft width=12cm]
+  \nextgroupplot\lineplot+{x^2}
+  \nextgroupplot\scatterplot+{missing.csv}
+\end{quickgroups}
+\end{verbatim}
+
+Draft is a picture-wide option, not a series option. Composable commands inside a native \texttt{axis} are not skipped; use a quickplots container to draft an entire axis. Ordinary \texttt{includegraphics} images are unaffected; use the native graphics-package draft setting for those. Labels or references defined only inside a skipped picture are not executed. A local final override may still require shell escape if its cached figure must be generated. Draft boxes are nominal, not guaranteed to match the final bounding box pixel for pixel.
+
+\section{Reference: visual emphasis and annotation}\label{visual-emphasis}
+
+An editorial plot should guide the reader to the comparison that matters.
+Use light, neutral marks for context and one accent for the main finding;
+avoid assigning a different saturated colour to every category. For line
+charts, emphasize a change of regime rather than recolouring the entire
+history. Use a reference line when the comparison is to a threshold, and
+place explanatory callouts outside the data rectangle when possible.
+These are design patterns, not defaults imposed on existing plots.
+
+\subsection{Highlighting a single bar}\label{emphasis-bar}
+
+Keep a set of bars in gray and overlay just the relevant category in a
+single accent. The explicit \texttt{bar shift=0pt} keeps the two
+series aligned. Here colour encodes a claim, rather than representing
+arbitrary membership in the theme cycle.
+
+\begin{qpexample}{emphasis-bars-v0211}{bbc}
+\begin{quickplots}[width=8cm,height=5cm,ymin=0,ymax=90,
+  ylabel={Share (\%)},xtick={1,2,3,4,5},
+  xticklabels={A,B,C,D,E}]
+  \barplot+[fill=gray!45,draw=none,bar shift=0pt]
+    {(1,29) (2,47) (3,64) (4,38) (5,56)}
+  \barplot+[fill=quickplotsBBCRed,draw=none,bar shift=0pt]
+    {(3,64)}
+\end{quickplots}
+\end{qpexample}
+
+\subsection{A line segment that changes meaning}\label{highlight-segment}
+
+Split a continuous line into a neutral context and an emphasized interval,
+sharing the transition coordinate. A line series has no endpoint markers
+unless requested, so the join is visually seamless. The two line commands
+consume two cycle entries unless explicit colours are supplied.
+
+\begin{qpexample}{line-highlight-v021}{bbc}
+\begin{quickplots}[width=8cm,height=5cm,xlabel=Year,ylabel={Sales (million USD)},
+  xmin=1996,xmax=2004,ymin=0,ymax=70]
+  \lineplot+[color=quickplotsBBCText,line width=1.2pt]
+    {(1996,53) (1997,48) (1998,64) (1999,50)
+     (2000,51) (2001,46) (2002,50)}
+  \lineplot+[color=quickplotsBBCRed,line width=1.5pt]
+    {(2002,50) (2003,37) (2004,26)}
+  \qprefline[orientation=vertical,color=gray!65]
+    {2002}{Recession}
+\end{quickplots}
+\end{qpexample}
+
+\subsection{Three annotation helpers}\label{annotations}
+
+\begin{qpsignature}
+\texttt{\textbackslash{}qprefline{[}options{]}\{value\}\{text\}}
+
+\texttt{\textbackslash{}qpannotatepoint{[}options{]}\{(x,y)\}\{text\}}
+
+\texttt{\textbackslash{}qpdoublearrow{[}options{]}\{(x1,y1)\}\{(x2,y2)\}\{text\}}
+\end{qpsignature}
+
+All three helpers are allowed inside \texttt{quickplots}, a native
+\texttt{axis}, and an active grouped panel; they add no plot series and
+have no effect on the colour cycle. Their keys belong to the family
+\texttt{/quickplots/annotation/} and can be passed without the prefix
+inside a helper's optional argument. The commonly useful keys are
+\texttt{orientation=horizontal|vertical},
+\texttt{direction=left|right|up|down}, \texttt{color},
+\texttt{line width}, \texttt{line style}, \texttt{gap}, \texttt{text style},
+\texttt{arrow length} (9\,pt by default), \texttt{arrow direction=inward|outward}, and \texttt{label side}. Use an empty final text argument for an unlabelled
+reference line or arrow pair.
+
+\texttt{\textbackslash{}qprefline} draws a horizontal line at the given
+y value, or a vertical one at the given x value, restricted to the
+plot rectangle. The text is positioned at the far end of the line.
+For a distant numeric x-range, explicitly setting \texttt{xmin} and
+\texttt{xmax} is recommended so reference coordinates resolve reliably.
+
+\texttt{\textbackslash{}qpannotatepoint} accepts a parenthesized
+point and positions its text outside the specified side of the axes (the older compass
+aliases east, west, north, and south are also accepted),
+aligned with the point's y position (east/west) or x position
+(north/south). Its connector remains inside the plotting rectangle,
+with a small inset at either end. The helper disables axis clipping to
+allow the callout text outside the plotting rectangle. Allow some page margin for the
+external label; very long text may require a smaller plot width.
+
+\texttt{\textbackslash{}qpdoublearrow} marks the endpoints of an interval
+with two short arrow strokes. The \emph{arrow tips} coincide exactly
+with the supplied coordinates for both directions. Use
+\texttt{arrow direction=outward} (the default) for arrows pointing
+away from the interval centre, or \texttt{arrow direction=inward}
+for arrows pointing toward it. The shafts extend inside or outside
+the interval respectively. Set \texttt{arrow length=9pt} (or another
+TeX dimension) to customize the stroke length; for the outward mode,
+choose less than half the displayed interval span to avoid overlap.
+The label sits to the right of the second endpoint by default;
+\texttt{label side=left|right|above|below} and the shared \texttt{gap}
+control its placement. The commands use ordinary TikZ styles and work
+without Lua statistics.
+
+\subsection{A Gaussian peak, FWHM and mean}\label{emphasis-annotations}
+
+For a smooth peak, annotations can mark the maximum, a characteristic
+width and a central location without obscuring the curve itself. In this
+illustrative Gaussian profile,
+$g(x)=\exp\bigl(-x^2/2\bigr)$, the mean lies at $x=0$ and the peak value
+is $1$. The full width at half maximum (FWHM) occurs where
+$g(x)=1/2$, namely at $x=\pm\sqrt{2\ln 2}\approx\pm 1.18$, giving an FWHM
+of approximately $2.35$. A vertical reference line marks the mean,
+compact outward-pointing interval arrows indicate the FWHM at half height, and the peak
+callout is placed on the east side of the plot.
+
+\begin{qpexample}{emphasis-gaussian-v0213}{doumont}
+\begin{quickplots}[width=8cm,height=5cm,xmin=-4,xmax=4,
+  ymin=0,ymax=1.12,xlabel={$x$},ylabel={$g(x)$},
+  xtick={-4,-1.18,0,1.18,4},
+  xticklabels={$-4$,$-1.18$,0,$1.18$,$4$},
+  ytick={0,0.5,1}]
+  \lineplot+[quickplots/input=expression,domain=-4:4,samples=121,
+    color=black!70,line width=1.15pt]{exp(-x^2/2)}
+  \scatterplot+[only marks,mark=*,mark size=2.1pt,
+    color=quickplotsBBCRed,
+    mark options={fill=quickplotsBBCRed,draw=quickplotsBBCRed}]{(0,1)}
+  \qprefline[orientation=vertical,color=gray!60,line style=densely dashed]
+    {0}{Mean}
+  \qpannotatepoint[direction=east,color=quickplotsBBCRed]
+    {(0,1)}{Peak}
+  \qpdoublearrow[color=gray!70,arrow length=9pt,label side=right]
+    {(-1.18,0.5)}{(1.18,0.5)}{FWHM}
+\end{quickplots}
+\end{qpexample}
+
+The callouts and comparison arrows can also be added to regular native
+PGFPlots axes, for example after \texttt{\textbackslash{}addplot}.
+Position annotations after their data series so the intended coordinate
+range is available. Restrict annotation text length to avoid unnecessary
+clutter and preserve space around the chart.
+
+
+\section{Themes and colour cycles}\label{themes}
+
+\subsection{Theme selection}\label{theme-selection}
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/theme=plain\textbar{}doumont\textbar{}bbc\textbar{}infographic\textbar{}textbook\textbar{}classicthesis\textbar{}dmol\textbar{}monai}
+(initially \texttt{plain})
+\end{qpsignature}
+
+Choose the theme once in the preamble with
+\texttt{\textbackslash{}pgfplotsset\{quickplots/theme=bbc\}}, or select
+it locally in an axis or panel. Native styling and user options still
+apply. The old \texttt{maroon} name is an alias for \texttt{textbook}.
+Unknown themes raise a library error. The supplied designs are
+independent interpretations, not official styles from the named
+organizations or authors.
+
+\begin{figure}[H]
+\centering
+\includegraphics{assets/cycle-gallery.png}
+\caption{Compiled gallery: the eight themes and their automatic colour
+cycles.}
+\end{figure}
+
+\subsection{Plain}\label{theme-plain}
+
+The default theme intentionally leaves the base axis and line styles
+empty. Native PGFPlots colour and marker cycles are used. Type-specific
+handlers still apply the documented bar, scatter, statistical and other
+plot defaults. This is the best starting point for custom native styles
+or migrating existing PGFPlots code.
+
+\subsection{Doumont}\label{theme-doumont}
+
+Inspired by Jean-Luc Doumont's \emph{Trees, Maps, and Theorems} (2009),
+the theme emphasizes signal rather than decoration: a subdued coordinate
+system, orange data lines, thin grey axis spines, no grid by default
+and a horizontal y label above the plot. The font family is inherited. A
+frameless legend and the 2D commands' optional direct labels are
+available. See
+\href{https://www.principiae.be/pdfs/TM\%26Th-4.0-summary.pdf}{Effective
+graphical displays} for the design inspiration. It is not a reproduction
+of the book's diagrams.
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/detached=true\textbar{}false} (default: \texttt{true})
+\end{qpsignature}
+
+The default, \texttt{detached=true}, places the automatic major ticks at
+only the final axis minimum and maximum, including any enlargement of the
+limits. Each outer spine extends from the first visible major tick to the
+last, with a 10\,pt outward shift. The data, limits and clipping region
+are unchanged. Explicit native tick lists, \texttt{tick=data}, tick
+spacing, logarithmic tick exponents and categorical tick selection retain
+precedence. With fewer than two distinct visible major ticks, no spine
+segment is drawn. Minor and extra ticks do not extend the spine.
+
+\texttt{detached=false} restores ordinary PGFPlots automatic major ticks
+and full-length unshifted spines, which meet at the corner in 2D. In 3D it
+restores native unshifted outer coordinate axes. The same policy applies
+to contour maps.
+
+Titles use a small 2 pt upward shift; native \texttt{title style} options can override it.
+
+\begin{qpexample}{doumont-axes}{doumont}
+\begin{quickgroups}[
+    group style={group size=2 by 1,horizontal sep=1.5cm},
+    width=6cm,height=5cm,
+    xmin=0,xmax=5,ymin=0,ymax=5,
+    enlargelimits=false]
+  \nextgroupplot[title={Detached (default)}]
+    \lineplot+{(0,0)(1,0.65)(2,1.8)(3,2.4)(4,3.8)(5,5)}
+  \nextgroupplot[quickplots/detached=false,title={Connected}]
+    \lineplot+{(0,0)(1,0.65)(2,1.8)(3,2.4)(4,3.8)(5,5)}
+\end{quickgroups}
+\end{qpexample}
+
+Set the policy globally with
+\texttt{\textbackslash{}pgfplotsset\{quickplots/detached=false\}}
+or locally in standalone plot options, \texttt{quickplots}, or an
+individual group panel. The key affects only Doumont. The older
+\texttt{quickplots/doumont axes=detached} and
+\texttt{quickplots/doumont axes=connected} spellings remain aliases.
+The native \texttt{axis line shift} key may still override the separation;
+it does not change the trimming policy. Tick trimming also works with
+logarithmic scales, reversed axes and symbolic coordinates, since the
+library uses PGFPlots' prepared major-tick positions.
+
+\subsection{BBC}\label{theme-bbc}
+
+Based on the supplied BBC Audiences dashboard reference: background
+\texttt{\#F6F6F6}, red data \texttt{\#D73933}, text \texttt{\#333333},
+no axis frame and no grid, short exterior ticks, sans-serif titles and
+labels, left-aligned bold title. Markers are hollow against the plotting
+background; standalone bars and histograms use red fills. Numerical tick
+typography still uses the document math font. It is not an official BBC
+style.
+
+\subsection{Infographic}\label{theme-infographic}
+
+A warm-grey plotting surface (\texttt{\#EEECE8}), light grid
+(\texttt{\#D5D2CA}), charcoal lines (\texttt{\#464742}) with hollow
+markers, and teal (\texttt{\#05565F}) and coral (\texttt{\#E68473})
+accents. Axis borders and ticks are de-emphasized. Standalone bars use
+teal, while shared series follow the cycle starting with charcoal. Use
+the accent styles directly in plot options:
+
+\begin{verbatim}
+\lineplot[quickplots/theme=infographic][quickplots/infographic teal]{x^2}
+\lineplot[quickplots/theme=infographic][quickplots/infographic coral]{x^2}
+\end{verbatim}
+
+\subsection{Textbook}\label{theme-textbook}
+
+Derived from the supplied academic PGFPlots style: centred axes
+(\texttt{axis\ lines=middle}), thick axes, 12 cm by 6 cm default
+dimensions, 100 samples and \texttt{grid=both}. The primary curve is
+ultra thick maroon, with no markers. The colour is defined using the
+\texttt{dvipsnames} Maroon CMYK specification, namespaced to avoid an
+extra \texttt{xcolor} option. Minor grid lines appear when minor ticks
+are enabled. The second shared-series colour now exactly matches
+Doumont's grey (\texttt{\#737373}). The old blue colour definition is
+retained for compatibility and the field colormap is unchanged.
+
+\begin{verbatim}
+\lineplot[quickplots/theme=textbook,minor tick num=1]{x^2}
+\lineplot[quickplots/theme=textbook][quickplots/marker/textbook]{(-2,4) (0,0) (2,4)}
+\end{verbatim}
+
+The marker-only style uses white-filled circular markers and
+\texttt{thick} outlines. The old keys \texttt{quickplots/axis/\warpprintonly{\allowbreak}maroon},
+\texttt{quickplots/line/maroon} and \texttt{quickplots/marker/maroon}
+remain aliases.
+
+The Textbook 3D perspective preset draws the axes through the origin
+with \texttt{axis lines=center}, \texttt{axis on top}, \texttt{view=\{25\}\{30\}}, no grid and no z
+ticks by default. It retains the usual 3D sampling resolution and domain
+unless explicitly overridden. Automatic x and y ticks avoid clutter on
+dense meshes. For the sparse teaching-style surface below, set
+\texttt{xtick=data}, \texttt{ytick=data}, and five samples explicitly.
+
+\begin{qpexample}{textbook-centered-surface}{textbook}
+\surfaceplot[width=8cm,height=6cm,samples=5,samples y=5,domain=-4:4,
+  y domain=-4:4,xtick=data,ytick=data]{x*y}
+\end{qpexample}
+
+For shared 3D axes or group panels, select \texttt{quickplots/axis\ preset=3d}
+(or the appropriate surface or mesh preset). Top-down contours retain a
+frame. If a 3D coordinate is logarithmic, the perspective preset uses a
+boxed frame. Explicit tick and placement options still take precedence.
+
+\subsection{ClassicThesis}\label{theme-classicthesis}
+
+A restrained thesis style with inherited serif and math fonts, thin
+charcoal axes, no grid, unboxed legend and a default width
+\texttt{.94\textbackslash{}linewidth} and height
+\texttt{.53\textbackslash{}linewidth}. It inherits \texttt{CTtitle} if
+\texttt{classicthesis} is loaded, otherwise uses the built-in maroon
+accent. The first cycle entry inherits the same colour. Load
+\texttt{classicthesis} before PGFPlots to avoid potential
+\texttt{xcolor} option clashes (or pass the required options before
+either package).
+
+\begin{verbatim}
+\documentclass[11pt,a4paper]{scrreprt}
+\usepackage{classicthesis}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=classicthesis}
+\begin{document}
+\begin{figure}[htbp]
+  \centering
+  \lineplot[xlabel={$r$ (\AA)},ylabel={$g(r)$}]
+    {(0,0) (1,.05) (2,1.8) (3,.8) (4,1.1) (5,1)}
+  \caption{Illustrative radial distribution function.}
+\end{figure}
+\end{document}
+\end{verbatim}
+
+Changing \texttt{CTtitle} changes the curve accent without modifying the
+library. \texttt{quickplots/marker/classicthesis} provides a marker-only
+style. The theme does not load the thesis package or modify margins,
+document fonts, or captions. The actual ClassicThesis integration is
+tested with pdfLaTeX; the LuaLaTeX integration was skipped in the
+earlier release because the testing environment lacks required fonts.
+
+\subsection{DMOL}\label{theme-dmol}
+
+Inspired by Andrew White's \href{https://dmol.pub/index.html}{Deep Learning for Molecules \& Materials}, the theme adopts the first five colours of the book's original palette, ivory plotting area (\texttt{F5F4E9}), dark boxed axes and outward ticks. It uses the document's typewriter family as a portable alternative to Courier Prime; mathematical tick labels retain their native math font. The nominal size is 8 cm by 6.15 cm, an approximately 1.3:1 aspect ratio. Lines have a 1.1 pt stroke, scatter markers are filled, bars are solid and histograms use translucent fill. The sequential field colormap runs from white to black. This is not an official PGFPlots style.
+
+\begin{qpexample}{dmol-training}{dmol}
+\begin{quickplots}[domain=0:40,xlabel=Epoch,ylabel=Loss,title={Training history}]
+  \lineplot+{1.9*exp(-x/7)+.12}
+  \lineplot+{1.75*exp(-x/10)+.29}
+  \legend{Training,Validation}
+\end{quickplots}
+\end{qpexample}
+
+\subsection{MONAI}\label{theme-monai}
+
+An independent interpretation of the \href{https://project-monai.github.io/}{MONAI website}'s visual identity. The approved muted teal (\texttt{009E93}) replaces the brighter brand turquoise. Indigo, amber, rose and slate complete the five-colour cycle. The background is white. Thin horizontal grids replace the vertical axis spine on plots with a grid; for grid-free scatter and other point plots both axis spines remain visible. Left-aligned bold titles and the document's sans-serif family produce a restrained scientific dashboard. The nominal size is 8 cm by 5 cm. Lines have rounded joins and caps; bars have no visible border. The continuous colormap is unchanged from v0.20.1 and ranges from pale cyan to indigo.
+The \texttt{quickplots/monai grid=false} key restores a visible y-axis spine;
+scatter, statistical scatter and KDE disable the grid and retain both axes
+by default. MONAI also removes error-bar caps by default.
+
+\begin{qpexample}{monai-training}{monai}
+\begin{quickplots}[domain=0:40,xlabel=Epoch,ylabel=Loss,title={Training history}]
+  \lineplot+{1.9*exp(-x/7)+.12}
+  \lineplot+{1.75*exp(-x/10)+.29}
+  \legend{Training,Validation}
+\end{quickplots}
+\end{qpexample}
+
+\subsection{Automatic series cycles}\label{cycles}
+
+\begin{qpsignature}
+\texttt{/pgfplots/quickplots/cycles=auto\textbar{}off\textbar{}native}
+(initially \texttt{auto})
+\end{qpsignature}
+
+The named themes use the following series palettes (the
+maroon value is an approximate screen representation of CMYK). The plain
+theme preserves the current native palette.
+
+\begin{qppalettes}
+\qppalette{Doumont}{DA7D00}{737373}{406B86}{597754}{000000}
+\qppalette{BBC}{D73933}{333333}{447E96}{B8832E}{737373}
+\qppalette{Infographic}{464742}{05565F}{E68473}{9A886A}{74828A}
+\qppalette{Textbook}{A6192E}{737373}{386B4D}{996515}{404040}
+\qppalette{ClassicThesis}{A6192E}{344B69}{56694B}{96794F}{737373}
+\qppalette{DMOL}{444444}{1BBC9B}{A895BB}{F06060}{F3B562}
+\qppalette{MONAI}{009E93}{3E5CAD}{D97706}{C45478}{64748B}
+\end{qppalettes}
+
+\texttt{auto} chooses the current theme's named native cycle when an
+axis is created. In a raw native axis without the theme style,
+composable commands select a theme colour using the native plot counter.
+\texttt{off} retains original fixed colours for quickplots series;
+\texttt{native} preserves the axis's existing cycle while still using
+the theme's non-colour series styles. In the plain theme, native
+rendering is preserved. All custom cycles repeat after five series, and
+native PGFPlots counts all plots, including native
+\texttt{\textbackslash{}addplot} calls. Cycle assignment is not affected
+by file or expression input.
+
+The standalone style remains the same as before automatic cycling. For
+example a standalone infographic bar is teal, whereas the first series
+in a shared infographic axis uses charcoal. Marker cycling is enabled by default for scatter, stem, and comb series;
+line and smooth series retain their unmarked appearance. Dashed-line cycling
+is disabled by default, but both can be enabled explicitly. User plot styles
+are applied last and therefore override the generated marker or dash.
+
+\subsubsection{Independent marker and line-style cycling}
+
+\begin{qpsignature}
+\texttt{quickplots/cycle markers=auto|true|false}
+
+\texttt{quickplots/cycle lines=true|false}
+
+\texttt{quickplots/marker cycle=\{*,square*,triangle*,diamond*,x\}}
+
+\texttt{quickplots/line cycle=\{solid,dashed,dotted,dashdotted\}}
+\end{qpsignature}
+
+The default marker policy is \texttt{auto}: scatter and stem plots cycle
+through markers, whereas lines, areas, bars and boxplots retain their
+type defaults. Line-style cycling defaults to \texttt{false}; enable it
+for monochrome figures. Colours retain their own cycle with
+\texttt{quickplots/cycles=auto} (the alternative
+\texttt{quickplots/cycle colors=false} disables them). Options are
+independent and explicit \texttt{mark}, \texttt{dashed}, or other native
+plot styles supplied after the defaults take precedence. In native shared
+axes PGFPlots plot numbers include every normal added series.
+
+\subsection{Custom cycles and direct overrides}\label{custom-cycles}
+
+Native \texttt{cycle\ list}, \texttt{cycle\ list\ name}, and
+\texttt{cycle\ list\ shift} work with themed axes. Set a custom cycle
+list after the axis preset, particularly for bar charts because
+PGFPlots' bar handler may set its own cycle. Per-series \texttt{color},
+\texttt{draw}, \texttt{fill}, \texttt{mark\ options} and line styles can
+override the default. In a raw axis without
+\texttt{quickplots/axis/current}, select
+\texttt{quickplots/cycles=native} to use an existing custom native
+cycle.
+
+\begin{qpexample}{custom-cycle}{bbc}
+\begin{quickplots}[domain=0:3,cycle list={{purple},{teal}}]
+  \lineplot+{x^2}
+  \lineplot+[dashed]{2*x}
+\end{quickplots}
+\end{qpexample}
+
+\begin{verbatim}
+\pgfplotsset{quickplots/cycles=off}
+% Return to theme-aware colours:
+\pgfplotsset{quickplots/cycles=auto}
+\end{verbatim}
+
+\subsection{Continuous field colormaps}\label{colormaps}
+
+Mesh, surface and contour plots encode scalar values rather than series
+identity. Each non-plain theme has a separate continuous
+colormap named \texttt{quickplots-\textless{}theme\textgreater{}}. These
+maps are selected by 3D axis presets. The plain theme preserves the
+native colormap. Override with a native colormap,
+e.g.~\texttt{colormap\ name=viridis}, after the preset, and choose a
+shared \texttt{point\ meta\ min} and \texttt{point\ meta\ max} when
+comparing panels. Textbook's field map retains its original
+blue-to-cream-to-maroon palette despite the new grey series colour.
+
+\begin{figure}[H]
+\centering
+\includegraphics{assets/three-d-gallery.png}
+\caption{Compiled 3D plots using the eight themes; the colour scales are
+native PGFPlots colormaps.}
+\end{figure}
+
+\section{Key reference}\label{key-reference}
+
+All public quickplots keys reside under \texttt{/pgfplots/quickplots}.
+When using \texttt{\textbackslash{}pgfplotsset} or a PGFPlots option
+list, omit the leading \texttt{/pgfplots/}. The defaults below are
+initialization values; native PGFPlots settings continue to apply.
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Key or style
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Default / argument
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+\texttt{quickplots/theme} & \texttt{plain} & Select a built-in theme;
+\texttt{maroon} alias \\
+\warpprintonly{\hline}
+\texttt{quickplots/detached} & \texttt{true} & Doumont: endpoint ticks and 10\,pt gap; \texttt{false} restores native ticks and connected spines \\
+\warpprintonly{\hline}
+\texttt{quickplots/doumont axes} & \texttt{detached} & Compatibility alias: \texttt{detached} or \texttt{connected} \\
+\warpprintonly{\hline}
+\texttt{quickplots/input} & \texttt{auto} & Select input parser; six
+modes \\
+\warpprintonly{\hline}
+\texttt{quickplots/cycles} & \texttt{auto} & \texttt{auto},
+\texttt{off}, \texttt{native} \\
+\warpprintonly{\hline}
+\texttt{quickplots/contour\ backend} & \texttt{auto} & \texttt{lua},
+\texttt{gnuplot}, \texttt{prepared}, \texttt{auto} \\
+\warpprintonly{\hline}
+\texttt{quickplots/axis\ preset} & no general preset & Apply one of ten
+axis presets \\
+\warpprintonly{\hline}
+\texttt{quickplots/scale} & no explicit default; \texttt{linear},
+\texttt{semilogx}, \texttt{semilogy}, \texttt{loglog} & Select x and y
+axis modes before axis initialization; leaves z unchanged \\
+\warpprintonly{\hline}
+\texttt{quickplots/legend} & Auto (2D); outside (3D) & External, auto, preferred or manual legend placement \\
+\warpprintonly{\hline}
+\texttt{quickplots/legend\ location} & \texttt{east} & External side: east, west, north, south \\
+\warpprintonly{\hline}
+\texttt{quickplots/legend\ candidates} & \texttt{nine locations} & Ordered internal search candidates \\
+\warpprintonly{\hline}
+\texttt{quickplots/legend\ fallback} & \texttt{outside} & Outside, minimum overlap or warn \\
+\warpprintonly{\hline}
+\texttt{quickplots/legend\ clearance} & \texttt{3pt} & Collision-search clearance \\
+\warpprintonly{\hline}
+\texttt{quickplots/draft} & \texttt{false} & Skip complete picture; show placeholder \\
+\warpprintonly{\hline}
+\texttt{quickplots/draft\ width} & empty & Whole placeholder width \\
+\warpprintonly{\hline}
+\texttt{quickplots/draft\ height} & empty & Whole placeholder height \\
+\warpprintonly{\hline}
+\texttt{quickplots/cache} & \texttt{off} & Off, auto or manual; preamble \\
+\warpprintonly{\hline}
+\texttt{quickplots/externalize} & \texttt{false} & Alias for cache auto/off \\
+\warpprintonly{\hline}
+\texttt{quickplots/external\ directory} & \texttt{figures/} & Existing output directory \\
+\warpprintonly{\hline}
+\texttt{quickplots/filename} & generated name & Unique cache filename \\
+\warpprintonly{\hline}
+\texttt{quickplots/dependencies} & empty & Extra cache input files \\
+\warpprintonly{\hline}
+\texttt{quickplots/cache\ revision} & empty & Global cache invalidation string \\
+\warpprintonly{\hline}
+\texttt{quickplots/force\ remake} & \texttt{false} & Regenerate the picture \\
+\warpprintonly{\hline}
+\texttt{quickplots/error\ bars} & \texttt{auto} & auto, x, y, both, none \\
+\warpprintonly{\hline}
+\texttt{quickplots/uncertainty} & \texttt{bars} & bars, band, none \\
+\warpprintonly{\hline}
+\texttt{quickplots/x\ error} & \texttt{unset} & Fixed horizontal absolute error \\
+\warpprintonly{\hline}
+\texttt{quickplots/y\ error} & \texttt{unset} & Fixed vertical absolute error \\
+\warpprintonly{\hline}
+\texttt{quickplots/x\ relative\ error} & \texttt{unset} & Fixed horizontal fractional error \\
+\warpprintonly{\hline}
+\texttt{quickplots/y\ relative\ error} & \texttt{unset} & Fixed vertical fractional error \\
+\warpprintonly{\hline}
+\texttt{quickplots/band} & \texttt{half-width} & Fixed vertical absolute band \\
+\warpprintonly{\hline}
+\texttt{quickplots/relative\ band} & \texttt{fraction} & Fixed vertical relative band \\
+\warpprintonly{\hline}
+\texttt{quickplots/band\ opacity} & \texttt{0.20} & Band fill opacity \\
+\warpprintonly{\hline}
+\texttt{quickplots/band\ style} & \texttt{TikZ options} & Additional band fill options \\
+\warpprintonly{\hline}
+\texttt{quickplots/density} & \texttt{false} & Alias for \texttt{hist/density}; normalize density or cumulative count \\
+\warpprintonly{\hline}
+\texttt{quickplots/cumulative} & \texttt{false} & Alias for \texttt{hist/cumulative}; accumulate bin counts \\
+\warpprintonly{\hline}
+\texttt{boxstyle}, \texttt{quickplots/boxstyle} & \texttt{0} & Box appearance preset 0--9; see Section~\ref{boxstyles} \\
+\warpprintonly{\hline}
+\texttt{quickplots/error\ style} & \texttt{PGFPlots options} & Native error-bar styling \\
+\warpprintonly{\hline}
+\texttt{quickplots/axis/current} & style & Apply current theme to native
+axis \\
+\warpprintonly{\hline}
+\texttt{quickplots/axis\ theme} & theme name & Select and apply theme to
+native axis \\
+\warpprintonly{\hline}
+\texttt{quickplots/marker/textbook} & style & Maroon white-filled
+markers only \\
+\warpprintonly{\hline}
+\texttt{quickplots/marker/classicthesis} & style & Thesis-accent
+white-filled markers only \\
+\warpprintonly{\hline}
+\texttt{quickplots/infographic\ teal} & style & Override the infographic
+line accent \\
+\warpprintonly{\hline}
+\texttt{quickplots/infographic\ coral} & style & Override the
+infographic line accent \\
+\warpprintonly{\hline}
+\texttt{quickplots/axis/\textless{}theme\textgreater{}} & style & Theme
+axis definition \\
+\warpprintonly{\hline}
+\texttt{quickplots/line/\textless{}theme\textgreater{}} & style & Theme
+base series definition \\
+\warpprintonly{\hline}
+\texttt{quickplots/type/\textless{}kind\textgreater{}/\textless{}theme\textgreater{}}
+& style hook & Theme-specific plot handler styling \\
+\warpprintonly{\hline}
+\texttt{quickplots/cycled\ line/\textless{}theme\textgreater{}} & style
+hook & Non-colour shared-series style \\
+\warpprintonly{\hline}
+\texttt{quickplots/cycled\ type/\textless{}kind\textgreater{}/\textless{}theme\textgreater{}}
+& style hook & Shared-series type-specific override \\
+\warpprintonly{\hline}
+\texttt{quickplots/field/\textless{}theme\textgreater{}} & style & Theme
+continuous colormap \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+Use direct native PGFPlots keys for tick formatting, mesh dimensions, legend layout and advanced annotations. Error bars support both native and quickplots syntax (see Section~\ref{uncertainty}). Axis scaling can be specified either with the native mode keys or with the quickplots convenience key (see Section~\ref{axis-scales}). A native
+option that needs to be established before an axis opens must be placed
+on the enclosing axis. See the
+\href{https://tikz.dev/pgfplots/reference}{upstream reference} for those
+keys and the \href{https://tikz.dev/pgfplots/reference-3dplots}{3D
+reference} for field-specific settings.
+
+\subsection{Command index}\label{command-index}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3333}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Standalone command
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Composable form
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Section
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+\texttt{\textbackslash{}lineplot} & \texttt{\textbackslash{}lineplot+} &
+\hyperref[lineplot]{Line plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}smoothplot} &
+\texttt{\textbackslash{}smoothplot+} & \hyperref[smoothplot]{Smooth
+plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}constantplot} &
+\texttt{\textbackslash{}constantplot+} &
+\hyperref[constantplot]{Constant plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}piecewiseplot} & \texttt{\textbackslash{}piecewiseplot+} & \hyperref[piecewiseplot]{Piecewise functions} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}barplot} & \texttt{\textbackslash{}barplot+} &
+\hyperref[barplot]{Bar plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}histogram} & \texttt{\textbackslash{}histogram+}
+& \hyperref[histogram]{Histograms} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}boxplot} & \texttt{\textbackslash{}boxplot+} &
+\hyperref[boxplot]{Box plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}stemplot} & \texttt{\textbackslash{}stemplot+} &
+\hyperref[stem]{Zero-baseline stems} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}combplot} & \texttt{\textbackslash{}combplot+} &
+\hyperref[combplot]{Full-track comb plots (LuaLaTeX)} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}areaplot} & \texttt{\textbackslash{}areaplot+} &
+\hyperref[areaplot]{Area plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}scatterplot} &
+\texttt{\textbackslash{}scatterplot+} & \hyperref[scatterplot]{Scatter
+plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}lineplot3} & \texttt{\textbackslash{}lineplot3+}
+& \hyperref[lineplot3]{3D line plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}scatterplot3} &
+\texttt{\textbackslash{}scatterplot3+} & \hyperref[scatterplot3]{3D
+scatter plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}meshplot} & \texttt{\textbackslash{}meshplot+} &
+\hyperref[meshplot]{Mesh plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}surfaceplot} &
+\texttt{\textbackslash{}surfaceplot+} & \hyperref[surfaceplot]{Surface
+plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}contourplot} &
+\texttt{\textbackslash{}contourplot+} & \hyperref[contourplot]{Contour
+plots} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}filledcontourplot} &
+\texttt{\textbackslash{}filledcontourplot+} &
+\hyperref[filledcontourplot]{Filled contours} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}lineplotthree} &
+\texttt{\textbackslash{}lineplotthree+} & Alias for
+\texttt{\textbackslash{}lineplot3} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}scatterplotthree} &
+\texttt{\textbackslash{}scatterplotthree+} & Alias for
+\texttt{\textbackslash{}scatterplot3} \\
+\warpprintonly{\hline}
+\texttt{\textbackslash{}surfplot} & \texttt{\textbackslash{}surfplot+} &
+Alias for \texttt{\textbackslash{}surfaceplot} \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+\section{Customization and extension}\label{customization}
+
+\subsection{Overriding a built-in theme}\label{theme-overrides}
+
+The theme definitions are native PGFPlots styles. Use
+\texttt{.append\ style} to modify a theme without editing the library
+source. For example:
+
+\begin{verbatim}
+\pgfplotsset{
+  quickplots/axis/textbook/.append style={width=9cm,height=5cm},
+  quickplots/line/textbook/.append style={thick},
+  quickplots/cycled line/textbook/.append style={thick}
+}
+\end{verbatim}
+
+The standalone and cycled line definitions are distinct; override both
+if you want a change to affect both standalone and shared plots. To
+override just one figure, pass ordinary options in its command. For
+fields, use the named native colormap or append a new field style. Keep
+\texttt{plain} empty if native appearance is desired.
+
+\subsection{Library architecture}\label{architecture}
+
+The source is one native library file,
+\texttt{tikzlibrarypgfplots.quickplots.code.tex}. It defines a theme
+registry, an input classifier, native axis and plot-type styles, colour
+cycle and colormap definitions, environment wrappers, and one shared
+series renderer. The standalone and composable commands dispatch to that
+renderer. Internally, the renderer applies style keys, detects the input
+(or respects a forced mode) and emits \texttt{\textbackslash{}addplot+}
+or \texttt{\textbackslash{}addplot3+} with the appropriate coordinates,
+expression or table handler. Statistics are delegated to PGFPlots after
+translating raw observations to coordinate samples. Group panels retain
+native PGFPlots state and positioning.
+
+The group wrapper currently hooks a private PGFPlots group-environment
+creation macro to select panel-local themes before axis initialization.
+This is why testing with new PGFPlots releases matters. Private
+\texttt{\textbackslash{}qpp@...} implementation macros are not stable
+public APIs.
+
+\subsection{Adding a new theme (developer note)}\label{theme-extension}
+
+There is not yet a documented one-call theme-registration interface. The
+source registry can be extended by adding a theme choice, axis and line
+styles, a named cycle \texttt{quickplots-NAME}, cycled line/type styles,
+fill and point styles, and a field colormap. Update the unknown-theme
+diagnostic and register the theme's plot-type hooks, following the
+pattern of the existing seven non-plain themes. Use namespaces for
+colours and keep the first cycle entry consistent with the theme's
+intended primary series. Test standalone, shared and group plots
+separately. The existing
+\texttt{quickplots/axis/\textless{}theme\textgreater{}} style hooks are
+the recommended user-level way to customize a built-in theme without
+modifying private registry code.
+
+\section{Troubleshooting, performance and
+migration}\label{troubleshooting}
+
+\subsection{Common compilation problems}\label{errors}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Symptom
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Likely cause and remedy
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+Library not found & Put the exact library filename next to the main
+document; check \texttt{kpsewhich}. \\
+\warpprintonly{\hline}
+Unknown theme & Check the spelling and installed library version.
+\texttt{textbook} is canonical, \texttt{maroon} still works. \\
+\warpprintonly{\hline}
+Composable plot requires an active axis & Move the \texttt{+} command
+inside \texttt{axis}, \texttt{quickplots}, or a group panel, or omit
+\texttt{+}. \\
+\warpprintonly{\hline}
+Axis-wide option in a \texttt{+} command & Move the offending option to
+the enclosing axis options. \\
+\warpprintonly{\hline}
+PGF math error when supplying data & Check filename, coordinates and
+separator; use explicit \texttt{quickplots/input=table} or
+\texttt{coordinates} if detection was ambiguous. \\
+\warpprintonly{\hline}
+Could not find table column & Check exact column headings, zero-based
+indices, and \texttt{col\ sep}. \\
+\warpprintonly{\hline}
+Inline table parsed incorrectly & Use explicit double-backslash row
+separators, not only source newlines. \\
+\warpprintonly{\hline}
+Empty sample list & Provide at least one valid observation; histogram
+binning also needs a nonzero data interval. \\
+\warpprintonly{\hline}
+Missing contour output & Use LuaLaTeX for calculated contours or
+\texttt{prepared} for precomputed polylines. Gnuplot requires external
+setup. \\
+\warpprintonly{\hline}
+Mesh or surface fails & Verify rectangular grid, \texttt{mesh/cols} or
+\texttt{mesh/rows}, and ordering. Scattered data needs prior
+processing. \\
+\warpprintonly{\hline}
+Direct label clipped & Use \texttt{clip=false} on a shared axis if
+appropriate; leave room for labels. \\
+\warpprintonly{\hline}
+Plot too wide in a group & Explicitly set common panel \texttt{width}
+and \texttt{height}. \\
+\warpprintonly{\hline}
+Curves indistinguishable & Enable cycles, check custom overrides, and
+add different dash/marker options. \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+\subsection{Performance}\label{performance}
+
+The library is a thin interface; PGFPlots performs evaluation,
+statistics, axis scaling and rendering. For large scientific datasets,
+prefer external files or preloaded tables. Explicit
+\texttt{quickplots/input=...} bypasses classification when necessary.
+The detector does not read external file rows, although TeX still scans
+the tokens of long coordinate arguments. Keep mesh and contour sampling
+resolution appropriate for the figure; rendering thousands of patches
+can be expensive. The optional external PDF cache (Section~\ref{external-cache}) avoids rendering unchanged pictures. Native externalization remains available for ordinary TikZ pictures.
+
+Historical v0.8.0 benchmarks are included in
+\texttt{tests/benchmark-results.csv} and
+\texttt{tests/detection-results.csv}. They are not measurements of this
+release and did not establish a statistically reliable sub-1\% overhead.
+No new performance benchmark was run for v0.21.4.
+
+\subsection{Testing and reproducibility}\label{testing}
+
+The distribution includes automated tests and example data. The existing
+v0.10.0 report records 123 passed tests and one skipped
+ClassicThesis/LuaLaTeX integration test. The previous report remains
+historical. Version 0.11 adds direct-label tests for all nine 2D plot types and both forms. See \texttt{tests/label-results.txt} for the new checks, \texttt{tests/scale-results.txt} for version 0.12 scale and 3D checks, \texttt{tests/patch-results.txt} for the earlier palette patch and \texttt{tests/results.txt} for the prior regression run. Version 0.13 adds the collision-placement checks in \texttt{tests/legend-results.txt}. Version 0.15 adds theme and draft tests in \texttt{tests/theme-draft-results.txt}. Version 0.16 adds uncertainty tests in \texttt{tests/uncertainty-results.txt}. Version 0.17 adds stem aliases and histogram-mode checks in \texttt{tests/histogram-results.txt}. Version 0.14 adds cache tests in \texttt{tests/cache-results.txt} and updated legend regression checks.
+
+Version 0.19 adds tests for piecewise functions, annotations and Gaussian fits (see \texttt{tests/statistics-piecewise-results.txt}). Version 0.18.1 adds the box appearance checks in \texttt{tests/boxstyles-results.txt}; run \texttt{python3 tests/test\_boxstyles.py}.
+
+To reproduce the earlier test suites, execute from the project root:
+
+\begin{verbatim}
+python3 tests/run_tests.py
+python3 tests/test_inputs.py
+python3 tests/test_composition.py
+python3 tests/test_v010.py
+python3 tests/test_v0101.py
+python3 tests/test_labels.py
+python3 tests/test_scales.py
+python3 tests/test_legends.py
+python3 tests/test_cache.py
+\end{verbatim}
+
+Tests require the two TeX engines, standalone class and Poppler tools.
+Some tests also require ClassicThesis and its font dependencies. The
+calculated Gnuplot backend is not exercised by these suites. To
+regenerate the manual from its LaTeX source, change to the project root
+and run:
+
+\begin{verbatim}
+lualatex manual.tex
+lualatex manual.tex
+lwarpmk html
+lwarpmk limages
+\end{verbatim}
+
+The manual uses Lwarp to generate HTML and SVG diagrams directly from
+LaTeX. LuaLaTeX is required for the manual's calculated contour example.
+Open \texttt{quickplots-manual.html} locally or serve the project
+with a static HTTP server. Keep the CSS, JavaScript, SVG images, example
+sources and data files in their accompanying directories. Python and
+Pandoc are not required to build the manual. The three overview gallery images are generated from the current gallery sources and must be refreshed when the library changes; individual examples are compiled from their code at each build.
+
+\subsection{Release history and migration}\label{migration}
+
+\begingroup
+\begin{qptable}{
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Version
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright\bfseries
+Change
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\warpprintonly{\endlastfoot}
+0.1 & One-command line plot as a LaTeX package \\
+\warpprintonly{\hline}
+0.2 & Native \texttt{\textbackslash{}usepgfplotslibrary} loading \\
+\warpprintonly{\hline}
+0.3--0.6 & Rename to quickplots; six themes; Textbook replaces Maroon \\
+\warpprintonly{\hline}
+0.7 & Nine 2D plot types \\
+\warpprintonly{\hline}
+0.8 & Automatic detection and third optional table argument \\
+\warpprintonly{\hline}
+0.9 & Composable \texttt{+} variants, \texttt{quickplots},
+\texttt{quickgroups} \\
+\warpprintonly{\hline}
+0.10 & Theme colour cycles, axis presets, six 3D plot types \\
+\warpprintonly{\hline}
+0.10.1 & Textbook second colour = Doumont grey; full HTML and PDF
+manual \\
+\warpprintonly{\hline}
+0.11 & Optional direct labels on all nine 2D commands and their composable forms \\
+\warpprintonly{\hline}
+0.12 & Logarithmic scale key, native mode interoperability, centred Textbook 3D axes and source comments \\
+\warpprintonly{\hline}
+0.13 & External east legends by default; opt-in 2D collision search and preferred positioning \\
+\warpprintonly{\hline}
+0.14 & Optional PDF caching; automatic 2D legends by default \\
+\warpprintonly{\hline}
+0.15 & DMOL and MONAI themes; picture-wide draft placeholders \\
+\warpprintonly{\hline}
+0.16 & Automatic uncertainty detection, fixed errors and shaded bands \\
+\warpprintonly{\hline}
+0.17 & Stem alias, histogram density and cumulative shortcuts; reorganized distribution \\
+\warpprintonly{\hline}
+0.17.1 & Five-colour DMOL and MONAI cycles; native histogram syntax documented \\
+\warpprintonly{\hline}
+0.17.2 & Detached, visible Doumont axes with an outward shift \\
+\warpprintonly{\hline}
+0.17.3 & Selectable connected or tick-trimmed Doumont axes \\
+\warpprintonly{\hline}
+0.17.4 & Doumont endpoint ticks, 10\,pt separation and boolean detached option \\
+\warpprintonly{\hline}
+0.18.1 & Complete boxstyles 0--9, real observation overlays and axis presets \\
+\warpprintonly{\hline}0.19 & Piecewise functions, statistical annotations, normal histogram fits and closer Doumont titles \\
+0.20 & Unified numerical value labels for all 2D plots; revised Doumont title anchoring and refreshed galleries \\
+0.20.1 & Additional value-label clearance for stems, scatter and piecewise functions \\
+0.21.1 & Independent cycles, statistical plots, KDE, ensembles, summaries, full-track comb, and updated MONAI \\
+0.21.4 & Tip-anchored inward/outward interval arrows; updated Gaussian and boxplot mean markers \\
+\warpprintonly{\hline}
+\end{qptable}
+\endgroup
+
+For old documents, replace
+\texttt{\textbackslash{}usepgfplotslibrary\{quickpgfplots\}} with
+\texttt{\textbackslash{}usepgfplotslibrary\{quickplots\}} and the
+\texttt{quickpgfplots/theme} key with \texttt{quickplots/theme}. The
+\texttt{maroon} alias is retained. The standalone line command's
+original two optional arguments and trailing label remain compatible.
+Documents using \texttt{+} variants must supply series options first,
+rather than axis options. The \texttt{plain} theme and \texttt{auto}
+input and cycle policies remain defaults. To recover the v0.13 external-east legend default, set \texttt{quickplots/legend=outside}; for native north-east placement use \texttt{quickplots/legend=manual}.
+
+\section{Further reading and scope}\label{references}
+
+\begin{itemize}
+\tightlist
+\item
+  \href{https://tikz.dev/pgfplots/}{PGFPlots manual (HTML)} --- upstream
+  syntax and all native plotting keys.
+\item
+  \href{https://github.com/pgf-tikz/pgfplots}{PGFPlots source
+  repository} --- upstream development and releases.
+\item
+  \href{https://tikz.dev/}{PGF/TikZ manual} --- native drawing, nodes
+  and path styling.
+\item
+  Jean-luc Doumont, \emph{Trees, Maps, and Theorems}, Principiae, 2009,
+  ISBN 9789081367707;
+  \href{https://www.principiae.be/pdfs/TM\%26Th-4.0-summary.pdf}{Effective
+  graphical displays} --- design inspiration for the Doumont theme.
+\item Andrew White, \href{https://dmol.pub/index.html}{Deep Learning for Molecules \& Materials} --- DMOL palette and design inspiration.
+\end{itemize}
+
+For v0.21.1, old documents that used \texttt{\textbackslash{}combplot} for
+native stems must switch to \texttt{\textbackslash{}stemplot}. The new
+full-track comb, statistical scatter, KDE, ensemble, summary and specialized
+categorical horizontal bars require LuaLaTeX and the companion
+\texttt{quickplots-stats.lua}. All existing ordinary plots, including
+vertical bars and native stems, remain usable with pdfLaTeX.
+
+quickplots is not an official extension distributed with PGFPlots. It
+deliberately does not implement every native plot handler, automatic
+annotation collision avoidance, scattered-surface triangulation or
+general statistical inference. Advanced plots can always be constructed using
+native PGFPlots alongside the library. The aim is to remove repeated
+boilerplate for common cases while retaining native control.
+
+% END MANUAL BODY
+\end{document}

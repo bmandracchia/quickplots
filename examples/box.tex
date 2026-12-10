@@ -1,0 +1,8 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=classicthesis,width=7.5cm,height=5cm}
+\begin {document}
+\boxplot[width=8cm,height=5cm,xtick={1},xticklabels={Sample},ylabel={Value}]
+  {1,2,2,3,3,3,4,5,16}
+\end {document}

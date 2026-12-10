@@ -1,0 +1,9 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai,width=7.5cm,height=5cm}
+\begin {document}
+\boxplot[width=9cm,height=5.5cm,boxstyle=4,
+  xtick={1},xticklabels={Sample}]
+  [quickplots/annotate]{1,2,2,3,4,4,5,6,7,9,20}
+\end {document}

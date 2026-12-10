@@ -1,0 +1,35 @@
+# LaTeX / Lwarp build byproducts (re-generated from manual.tex)
+*.aux
+*.log
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.cut
+*.xdy
+*.ist
+*.sidetoc
+*.table
+*.lwarpmkconf
+manual_html.tex
+manual_html.html
+manual_html.pdf
+manual_html_*.lua
+manual_html_*.dat
+manual_contourtmp*.lua
+manual_contourtmp*.dat
+manual_contourtmp*.table
+manual-images/
+manual-images.txt
+lwarp.css
+lwarp_formal.css
+lwarp_sagebrush.css
+lwarp_mathjax.txt
+lwarp_one_limage.txt
+sample_project.css
+__pycache__/
+# Keep explicitly distributed manuals and GitHub Pages outputs
+!manual.pdf
+!quickplots-manual-standalone.html
+!githubpages/**

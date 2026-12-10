@@ -1,0 +1,11 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=dmol,width=7.5cm,height=5cm}
+\begin {document}
+\begin{quickplots}[domain=0:40,xlabel=Epoch,ylabel=Loss,title={Training history}]
+  \lineplot+{1.9*exp(-x/7)+.12}
+  \lineplot+{1.75*exp(-x/10)+.29}
+  \legend{Training,Validation}
+\end{quickplots}
+\end {document}

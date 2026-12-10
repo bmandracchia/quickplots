@@ -1,0 +1,7 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=plain,width=7.5cm,height=5cm}
+\begin {document}
+\meshplot[][mesh/cols=3][x=x,y=y,z=z]{tests/grid.csv}
+\end {document}

@@ -1,0 +1,94 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\def\mycoords{(0,0) (1,1) (2,4)}
+\begin{document}
+% Plain-theme native reference and two equivalent composable axes.
+\begin{tikzpicture}
+\begin{axis}[width=7cm,height=5cm,domain=0:2,legend pos=north west]
+\addplot+ {x^2};
+\addplot+[red,dashed,mark=none] {x+1};
+\addplot+[only marks,mark=*,mark size=2pt] coordinates {(0,0) (1,1) (2,4)};
+\addplot+ coordinates {(0,2) (1,3) (2,4)};
+\legend{Square,Line,Data,Native}
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=7cm,height=5cm,domain=0:2,legend pos=north west]
+\lineplot+{x^2}
+\lineplot+[red,dashed,mark=none]{x+1}
+\scatterplot+[quickplots/input=coordinates]{\mycoords}
+\addplot+ coordinates {(0,2) (1,3) (2,4)};
+\legend{Square,Line,Data,Native}
+\end{axis}
+\end{tikzpicture}
+\begin{quickplots}[width=7cm,height=5cm,domain=0:2,legend pos=north west]
+\lineplot+{x^2}
+\lineplot+[red,dashed,mark=none]{x+1}
+\scatterplot+{(0,0) (1,1) (2,4)}
+\addplot+ coordinates {(0,2) (1,3) (2,4)};
+\legend{Square,Line,Data,Native}
+\end{quickplots}
+% Native groupplot and wrapper should be identical for plain theme.
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1},width=5cm,height=4cm,domain=0:2]
+\nextgroupplot[title=A]
+\addplot+ {x^2};
+\nextgroupplot[title=B]
+\addplot+ {x+1};
+\end{groupplot}
+\end{tikzpicture}
+\begin{quickgroups}[group style={group size=2 by 1},width=5cm,height=4cm,domain=0:2]
+\nextgroupplot[title=A]
+\lineplot+{x^2}
+\nextgroupplot[title=B]
+\lineplot+{x+1}
+\end{quickgroups}
+% Environment-local theme, input override, file + inline table and labels.
+\begin{quickplots}[quickplots/theme=bbc,domain=0:3,width=7cm,height=5cm,clip=false]
+\lineplot+[quickplots/input=coordinates]{\mycoords}[Coord]
+\lineplot+[blue,mark=none]{x^2+1}[Fit]
+\scatterplot+[black]{tests/input-data.csv}
+\scatterplot+[green!50!black][x=x,y=y]{x y\\ 0 2\\ 1 3\\ 2 4\\}
+\end{quickplots}
+\lineplot[width=7cm,height=5cm]{(0,0) (1,1) (2,4)}
+\begin{quickplots}[width=7cm,height=5cm]
+\lineplot+{(0,0) (1,1) (2,4)}
+\end{quickplots}
+% Six themes x nine plus variants: use groupplot to exercise actual panels.
+\foreach \theme in {plain,doumont,bbc,infographic,textbook,classicthesis}{%
+\pgfplotsset{quickplots/theme/.expand once=\theme}
+\begin{quickgroups}[group style={group size=3 by 3,horizontal sep=1cm,vertical sep=1.2cm},width=4.8cm,height=3.6cm]
+\nextgroupplot[title=Line]\lineplot+{(0,1) (1,3) (2,2) (3,5)}
+\nextgroupplot[title=Smooth]\smoothplot+{(0,1) (1,3) (2,2) (3,5)}
+\nextgroupplot[title=Step]\constantplot+{(0,1) (1,3) (2,2) (3,5)}
+\nextgroupplot[title=Bar,ymin=0,enlarge x limits=.3]\barplot+{(1,2) (2,3) (3,1)}\barplot+[draw=black,fill=gray!40]{(1,3) (2,1) (3,2)}
+\nextgroupplot[title=Hist,ymin=0]\histogram+[hist={bins=4}]{1,2,2,3,3,4,5,6}
+\nextgroupplot[title=Box,xtick={1,2},xmin=.5,xmax=2.5]\boxplot+{1,2,2,3,3,4,5,6}\boxplot+{2,3,3,4,4,5,6,7}
+\nextgroupplot[title=Comb,ymin=0]\combplot+{(0,1) (1,3) (2,2) (3,5)}
+\nextgroupplot[title=Area,ymin=0]\areaplot+{(0,0) (1,3) (2,2) (3,0)}
+\nextgroupplot[title=Scatter]\scatterplot+{(0,1) (1,3) (2,2) (3,5)}
+\end{quickgroups}
+}
+
+% Native axis bar handlers must retain stacking and horizontal orientation.
+\begin{tikzpicture}
+\begin{axis}[ybar stacked,width=7cm,height=5cm,ymin=0,enlarge x limits=.2]
+\addplot+[mark=none] coordinates {(1,2) (2,3) (3,1)};
+\addplot+[mark=none] coordinates {(1,4) (2,1) (3,3)};
+\end{axis}\end{tikzpicture}
+\begin{quickplots}[ybar stacked,width=7cm,height=5cm,ymin=0,enlarge x limits=.2]
+\barplot+{(1,2) (2,3) (3,1)}
+\barplot+{(1,4) (2,1) (3,3)}
+\end{quickplots}
+\begin{tikzpicture}
+\begin{axis}[xbar,width=7cm,height=5cm,xmin=0,enlarge y limits=.2]
+\addplot+[mark=none] coordinates {(2,1) (3,2) (1,3)};
+\addplot+[mark=none] coordinates {(4,1) (1,2) (3,3)};
+\end{axis}\end{tikzpicture}
+\begin{quickplots}[xbar,width=7cm,height=5cm,xmin=0,enlarge y limits=.2]
+\barplot+{(2,1) (3,2) (1,3)}
+\barplot+{(4,1) (1,2) (3,3)}
+\end{quickplots}
+\end{document}

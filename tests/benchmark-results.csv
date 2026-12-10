@@ -1,0 +1,4 @@
+input,points,plots,repeats,engine,native_median_s,explicit_median_s,auto_median_s,auto_vs_explicit_pct,native_runs_s,explicit_runs_s,auto_runs_s
+coordinates,100,4,3,pdflatex,0.85724,0.76255,0.76119,-0.18,1.17101;0.84174;0.85724,0.95580;0.74260;0.76255,0.74815;0.76119;0.76461
+expression,100,4,3,pdflatex,0.88542,0.81036,0.86083,6.23,0.88542;0.88889;0.82251,0.77838;0.81036;0.87176,0.88323;0.86083;0.82324
+table,100,4,3,pdflatex,0.72892,0.79229,0.78157,-1.35,0.69958;0.72892;0.78513,0.81182;0.79229;0.74346,0.73285;0.79712;0.78157

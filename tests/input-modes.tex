@@ -1,0 +1,32 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,width=7cm,height=5cm}
+\begin{document}
+\lineplot{(0,1) (1,3) (2,2) (3,5) (4,3)}
+\lineplot{tests/input-data.csv}
+\lineplot{tests/input-data.dat}
+\pgfplotstableread{tests/input-data.dat}\mytable
+\lineplot{\mytable}
+\lineplot{x y \\ 0 1 \\ 1 3 \\ 2 2 \\ 3 5 \\ 4 3 \\}
+\lineplot[quickplots/input=table][][]{tests/input-data.dat}
+\lineplot[domain=-2:2][samples=5]{(x+1)^2}
+\lineplot[domain=-2:2][samples=5]{(max(x,1))}
+\lineplot[domain=-2:2][samples=5]{x^2}[Curve]
+\histogram[][hist={bins=4}]{1,2,2,4,5}
+\histogram[][hist={bins=4}]{tests/samples.dat}
+\histogram[][hist={bins=4}][y=Energy]{tests/input-data.csv}
+\boxplot{1,2,2,4,5}
+\boxplot{tests/samples.dat}
+\boxplot[][][y=Energy]{tests/input-data.csv}
+\areaplot[ymin=0,domain=0:4][samples=5]{x^2}
+\areaplot[ymin=0]{tests/input-data.dat}
+\scatterplot[][][x=x,y=Energy]{tests/input-data.csv}
+\lineplot[domain=0:4][samples=5]{2}
+\def\myfunc{x^2}
+\lineplot[domain=0:4][samples=5]{\myfunc}
+\lineplot{ (0,1) (1,3) (2,2) (3,5) (4,3) }
+\lineplot{tests/input-data.tsv}
+\lineplot{tests/input-data-noextension}
+\lineplot{tests/input-data.csv}[CSV label]
+\end{document}

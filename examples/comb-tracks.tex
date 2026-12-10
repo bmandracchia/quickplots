@@ -1,0 +1,9 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=doumont,width=7.5cm,height=5cm}
+\begin {document}
+\combplot[width=8cm,height=5cm,xmin=77,xmax=80,ytick={1,2,3,4,5},
+  yticklabels={Belgium,UK,Netherlands,Germany,France}]
+  {(79.2,5) (78.3,4) (78.0,3) (78.0,2) (77.9,1)}
+\end {document}

@@ -1,0 +1,22 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=textbook}
+\begin{document}
+\begin{quickplots}[domain=0:4,width=8cm,height=5cm,quickplots/legend=manual,legend pos=north east,title={Manual: north east}]
+  \lineplot+{x^2}\lineplot+{2*x}\legend{Theory,Simulation}
+\end{quickplots}
+\begin{quickplots}[domain=0:4,width=8cm,height=5cm,title={Default: automatic collision search}]
+  \lineplot+{x^2}\lineplot+{2*x}\legend{Theory,Simulation}
+\end{quickplots}
+\begin{quickplots}[domain=0:4,width=8cm,height=5cm,quickplots/legend=outside,title={External east}]
+  \lineplot+{x^2}\lineplot+{2*x}\legend{Theory,Simulation}
+\end{quickplots}
+\begin{quickplots}[domain=0:4,width=8cm,height=5cm,quickplots/legend=preferred,legend pos=south east,title={Preferred: south east}]
+  \lineplot+{x^2}\lineplot+{2*x}\legend{Theory,Simulation}
+\end{quickplots}
+\begin{quickplots}[quickplots/theme=classicthesis,quickplots/axis preset=3d,width=8cm,height=5cm,domain=0:6,title={3D: external east}]
+  \lineplot3+[samples=60]{({cos(deg(x))},{sin(deg(x))},{x})}
+  \scatterplot3+{(1,0,0) (0,1,1) (-1,0,2)}\legend{Curve,Points}
+\end{quickplots}
+\end{document}

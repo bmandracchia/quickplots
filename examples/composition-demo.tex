@@ -1,0 +1,40 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+% Shared axes: automatic expression, table and coordinate detection.
+\begin{quickplots}[quickplots/theme=classicthesis,
+    width=11cm,height=6.5cm,domain=0:4,samples=81,
+    xlabel={$x$},ylabel={Response},title={Theory and observations},
+    legend pos=north west]
+    \lineplot+{x^2/4}
+    \smoothplot+[color=blue!55!black,dashed]{(0,0) (1,.45) (2,1.3) (3,2.4) (4,3.8)}
+    \scatterplot+[color=black,mark options={fill=white}]{(0,.1) (1,.3) (2,1.15) (3,2.1) (4,4.1)}
+    \legend{Theory,Interpolation,Observations}
+\end{quickplots}
+% Native groupplots: all axis settings remain accessible.
+\begin{quickgroups}[quickplots/theme=infographic,
+    group style={group size=2 by 2,horizontal sep=1.5cm,vertical sep=1.5cm},
+    width=6.5cm,height=5cm]
+    \nextgroupplot[title={Grouped bars},ymin=0,enlarge x limits=.25,xtick=data]
+        \barplot+{(1,2) (2,3) (3,1)}
+        \barplot+[fill=quickplotsInfoCoral,draw=quickplotsInfoCoral]{(1,4) (2,1) (3,3)}
+    \nextgroupplot[title={Histogram},ymin=0]
+        \histogram+[hist={bins=4}]{1,2,2,3,3,4,5,6}
+    \nextgroupplot[title={Box plots},xtick={1,2},xticklabels={A,B},xmin=.5,xmax=2.5]
+        \boxplot+{1,2,2,3,3,4,5,6}
+        \boxplot+[quickplots/infographic coral]{2,3,3,4,4,5,6,7}
+    \nextgroupplot[title={Mixed series},ymin=0,legend pos=north west]
+        \areaplot+[quickplots/infographic teal]{(0,0) (1,3) (2,2) (3,0)}
+        \constantplot+[quickplots/infographic coral,mark=none]{(0,1) (1,2) (2,4) (3,4)}
+        \combplot+{(0,2) (1,3) (2,4)}
+        \legend{Area,Step,Comb}
+\end{quickgroups}
+% Direct labels: keep enough room and disable clipping when needed.
+\begin{quickplots}[quickplots/theme=doumont,width=10cm,height=6cm,
+    domain=0:3,clip=false,xlabel={Time},ylabel={Response}]
+    \lineplot+{x^2}[Model A]
+    \lineplot+[color=quickplotsGray,dashed]{2*x}[Model B]
+\end{quickplots}
+\end{document}

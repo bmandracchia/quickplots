@@ -1,0 +1,19 @@
+\documentclass[border=8pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai}
+\begin{document}
+\begin{quickgroups}[
+  group style={group size=2 by 2,horizontal sep=2.3cm,vertical sep=2.5cm},
+  width=8cm,height=5.4cm]
+\nextgroupplot[quickplots/theme=doumont,title={Piecewise function},xlabel={$x$}]
+\piecewiseplot+{\piece{x+1}{-2}{0}{closed}{open}\piece{2-x}{0}{2}{closed}{closed}}
+\nextgroupplot[title={Annotated boxplot},boxstyle=4,xmin=.2,xmax=1.8,
+  xtick={1},xticklabels={Sample}]
+\boxplot+[quickplots/annotate]{1,2,2,3,4,4,5,6,7,9,20}
+\nextgroupplot[title={Density and normal fit},ymin=0]
+\histogram+[hist={bins=6},quickplots/density,quickplots/annotate,quickplots/fit=normal]{1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7}
+\nextgroupplot[title={Cumulative probability},ymin=0,ymax=1.2]
+\histogram+[hist={bins=6},quickplots/density,quickplots/cumulative,quickplots/annotate,quickplots/fit]{1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7}
+\end{quickgroups}
+\end{document}

@@ -1,0 +1,11 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=bbc,width=7.5cm,height=5cm}
+\begin {document}
+\begin{quickplots}[quickplots/axis preset=bar,ybar stacked,ymin=0]
+  \barplot+{(1,2) (2,3) (3,1)}
+  \barplot+{(1,4) (2,1) (3,3)}
+  \legend{A,B}
+\end{quickplots}
+\end {document}

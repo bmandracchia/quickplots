@@ -1,0 +1,12 @@
+\begin{quickgroups}[
+  group style={group size=2 by 2,horizontal sep=1.3cm,vertical sep=1cm},
+  width=5.1cm,height=3.7cm,domain=1:100]
+  \nextgroupplot[quickplots/scale=linear,title={Linear}]
+    \lineplot+{x^2}
+  \nextgroupplot[xmode=log,title={Semilog x}]
+    \lineplot+{x^2}
+  \nextgroupplot[quickplots/scale=semilogy,title={Semilog y}]
+    \lineplot+{x^2}
+  \nextgroupplot[xmode=log,ymode=log,title={Log--log}]
+    \lineplot+{x^2}
+\end{quickgroups}

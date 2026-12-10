@@ -1,0 +1,10 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai,width=7.5cm,height=5cm}
+\begin {document}
+\barplot[quickplots/orientation=horizontal,width=8cm,height=5cm,
+  quickplots/bar track=true][quickplots/values=aligned]
+  {(82.2,Germany) (60.5,France) (58.8,UK)
+   (15.9,Netherlands) (10.2,Belgium)}
+\end {document}

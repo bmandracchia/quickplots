@@ -1,0 +1,21 @@
+\documentclass{article}
+\usepackage[margin=1cm]{geometry}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai}
+\begin{document}
+\ensembleplot[width=8cm,height=5cm][quickplots/ensemble opacity=.12]{tests/ensemble-v021.csv}
+\summaryplot[width=8cm,height=5cm][quickplots/uncertainty style=band,quickplots/quantile bands={.05,.95,.25,.75}]{tests/ensemble-v021.csv}
+\summaryplot[width=8cm,height=5cm][quickplots/uncertainty style=errorbars]{tests/ensemble-v021.csv}
+\statsscatterplot[width=7cm,height=5cm][quickplots/spread=errorbars,quickplots/values=auto]{(1,1) (2,1.3) (3,3) (4,3.8) (4.4,4.1) (2,2.4) (3,2) (1.3,1.2) (2.9,3.2)}
+\begin{tikzpicture}
+\begin{axis}[width=7cm,height=5cm]
+\ensembleplot+[quickplots/ensemble opacity=.07]{tests/ensemble-v021.csv}
+\lineplot+[red,thick]{(0,1.5) (2,2) (4,2.5) (6,3) (9,3.8)}
+\end{axis}
+\end{tikzpicture}
+\begin{tabular}{lr}
+A & \inlinebar[width=2cm,max=100]{34}\\
+B & \inlinecomb[width=2cm,max=100]{72}
+\end{tabular}
+\end{document}

@@ -1,0 +1,37 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{pgfplots}
+\ifdefined\NativePlot\else\usepgfplotslibrary{quickplots}\fi
+\pgfplotsset{compat=1.18}
+\begin{document}
+\ifdefined\NativePlot
+\begin{tikzpicture}\begin{axis}[axis lines=box,view={45}{30},samples=25,samples y=0,width=6cm,height=5cm]
+ \addplot3+[/tikz/sharp plot,samples y=0] coordinates {(0,0,0) (1,1,1) (2,1,3) (3,3,2)};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[axis lines=box,view={45}{30},samples=25,samples y=0,width=6cm,height=5cm,domain=0:4*pi]
+ \addplot3+[/tikz/sharp plot,samples y=0,samples=60] ({cos(deg(x))},{sin(deg(x))},{x});
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[axis lines=box,view={45}{30},samples=25,samples y=25,width=6cm,height=5cm]
+ \addplot3+[/tikz/sharp plot,only marks,mark=*,mark size=2pt] table[col sep=comma,x=x,y=y,z=z] {tests/xyz.csv};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[axis lines=box,view={45}{30},samples=25,samples y=25,width=6cm,height=5cm]
+ \addplot3+[mesh,mark=none,mesh/cols=3] table[col sep=comma,x=x,y=y,z=z]{tests/grid.csv};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[axis lines=box,view={45}{30},samples=25,samples y=25,width=6cm,height=5cm,domain=-2:2]
+ \addplot3+[surf,shader=flat,mark=none]{exp(-x^2-y^2)};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[axis lines=box,view={0}{90},samples=25,samples y=25,width=6cm,height=5cm]
+ \addplot3+[mark=none,contour prepared] table {tests/prepared-contours.dat};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[axis lines=box,view={0}{90},samples=25,samples y=25,colorbar,width=6cm,height=5cm,domain=-2:2]
+ \addplot3+[contour filled={number=10},mark=none]{exp(-x^2-y^2)};
+\end{axis}\end{tikzpicture}
+\else
+\lineplot3[width=6cm,height=5cm]{(0,0,0) (1,1,1) (2,1,3) (3,3,2)}
+\lineplot3[width=6cm,height=5cm,domain=0:4*pi][samples=60]{({cos(deg(x))},{sin(deg(x))},{x})}
+\scatterplot3[width=6cm,height=5cm][][x=x,y=y,z=z]{tests/xyz.csv}
+\meshplot[width=6cm,height=5cm][mesh/cols=3][x=x,y=y,z=z]{tests/grid.csv}
+\surfaceplot[width=6cm,height=5cm,domain=-2:2]{exp(-x^2-y^2)}
+\contourplot[width=6cm,height=5cm][quickplots/contour backend=prepared]{tests/prepared-contours.dat}
+\filledcontourplot[width=6cm,height=5cm,domain=-2:2]{exp(-x^2-y^2)}
+\fi
+\end{document}

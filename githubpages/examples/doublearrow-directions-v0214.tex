@@ -1,0 +1,13 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=doumont}
+\begin{document}
+\begin{quickplots}[width=9cm,height=5cm,xmin=-2.3,xmax=2.3,ymin=0,ymax=2,
+  xlabel={$x$},ylabel={$y$},xtick={-2,-1,0,1,2},ytick={0,1,2}]
+  \qpdoublearrow[color=quickplotsBBCRed,arrow length=13pt,
+    arrow direction=outward,label side=right]{(-1,1.35)}{(1,1.35)}{Outward}
+  \qpdoublearrow[color=quickplotsBBCRed,arrow length=13pt,
+    arrow direction=inward,label side=above]{(-1,.65)}{(1,.65)}{Inward}
+\end{quickplots}
+\end{document}

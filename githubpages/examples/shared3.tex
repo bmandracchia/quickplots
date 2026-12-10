@@ -1,0 +1,11 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=classicthesis,width=7.5cm,height=5cm}
+\begin {document}
+\begin{quickplots}[quickplots/axis preset=3d,
+    width=8cm,height=5cm,domain=0:4*pi,view={45}{30}]
+  \lineplot3+[samples=90]{({cos(deg(x))},{sin(deg(x))},{x})}
+  \scatterplot3+{(1,0,0) (0,1,1) (-1,0,2)}
+\end{quickplots}
+\end {document}

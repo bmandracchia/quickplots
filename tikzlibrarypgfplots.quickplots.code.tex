@@ -1,0 +1,3077 @@
+%% quickplots -- concise PGFPlots commands
+%% v0.21.4 (2026-12-09)
+%% Load with \usepgfplotslibrary{quickplots}.
+\ProvidesFile{tikzlibrarypgfplots.quickplots.code.tex}[2026/12/09 v0.21.4 Concise PGFPlots commands]
+
+% =====================================================================
+% 1. Public configuration: axis scales and theme registry
+% =====================================================================
+% PGFPlots resolves the scale family before reading normal axis styles.
+% The choice and its values must belong to that family. Otherwise PGFPlots
+% may encounter xmode/ymode too late, after coordinate processing is set up.
+% Inside an axis, forward immediately to the native mode keys. Outside an
+% axis, record a local default for quickplots containers. Native axis
+% environments keep their own defaults and are never patched.
+\def\qpp@setscale#1#2{%
+  \pgfplotsifinaxis{\pgfkeysalso{/pgfplots/xmode=#1,/pgfplots/ymode=#2}}{%
+    \pgfplotsset{quickplots/default scale/.style={/pgfplots/xmode=#1,/pgfplots/ymode=#2}}}%
+}
+\pgfplotsset{
+  quickplots/default scale/.style={},
+  quickplots/default scale/.belongs to family=/pgfplots/scale,
+  quickplots/scale/.is choice,
+  quickplots/scale/.belongs to family=/pgfplots/scale,
+  quickplots/scale/linear/.belongs to family=/pgfplots/scale,
+  quickplots/scale/linear/.code={\qpp@setscale{linear}{linear}},
+  quickplots/scale/semilogx/.belongs to family=/pgfplots/scale,
+  quickplots/scale/semilogx/.code={\qpp@setscale{log}{linear}},
+  quickplots/scale/semilogy/.belongs to family=/pgfplots/scale,
+  quickplots/scale/semilogy/.code={\qpp@setscale{linear}{log}},
+  quickplots/scale/loglog/.belongs to family=/pgfplots/scale,
+  quickplots/scale/loglog/.code={\qpp@setscale{log}{log}},
+}
+% Each scale style changes x and y only; zmode is always independent.
+% Theme registry: add one choice and two styles for each theme.
+\pgfplotsset{
+  quickplots/theme/.is choice,
+  quickplots/theme/plain/.code={\def\qpp@theme{plain}},
+  quickplots/theme/doumont/.code={\def\qpp@theme{doumont}},
+  quickplots/theme/bbc/.code={\def\qpp@theme{bbc}},
+  quickplots/theme/infographic/.code={\def\qpp@theme{infographic}},
+  quickplots/theme/textbook/.code={\def\qpp@theme{textbook}},
+  quickplots/theme/classicthesis/.code={\def\qpp@theme{classicthesis}},
+  quickplots/theme/dmol/.code={\def\qpp@theme{dmol}},
+  quickplots/theme/monai/.code={\def\qpp@theme{monai}},
+  % Backwards-compatible spelling from v0.5.0.
+  quickplots/theme/maroon/.style={quickplots/theme=textbook},
+  quickplots/theme/.unknown/.code={%
+    \PackageError{quickplots}{Unknown theme `\pgfkeyscurrentname'}%
+      {Available themes: plain, doumont, bbc, infographic, textbook, classicthesis, dmol, monai.}%
+  },
+  quickplots/axis/plain/.style={},
+  quickplots/line/plain/.style={},
+  quickplots/theme=plain,
+}
+
+% Doumont spine policy. The mode is stored independently of the theme so
+% a preamble setting is picked up when an axis is initialized. Local axis
+% options can change the mode after the theme has been applied.
+\def\qpp@doumontmode{detached}
+\def\qpp@doumontdetached{detached}
+\def\qpp@doumontactive{0}
+\def\qpp@doumontshift{%
+  \ifx\qpp@doumontmode\qpp@doumontdetached
+    \pgfkeysalso{/pgfplots/axis line shift=10pt}%
+  \else
+    \pgfkeysalso{/pgfplots/axis line shift=0pt}%
+  \fi
+}
+\pgfplotsset{
+  % Canonical boolean interface; preserve the older choice key as an alias.
+  quickplots/detached/.is choice,
+  quickplots/detached/true/.style={quickplots/doumont axes=detached},
+  quickplots/detached/false/.style={quickplots/doumont axes=connected},
+  quickplots/detached/.default=true,
+  quickplots/doumont axes/.is choice,
+  quickplots/doumont axes/connected/.code={%
+    \def\qpp@doumontmode{connected}%
+    \if1\qpp@doumontactive\qpp@doumontshift\fi},
+  quickplots/doumont axes/detached/.code={%
+    \def\qpp@doumontmode{detached}%
+    \if1\qpp@doumontactive\qpp@doumontshift\fi},
+  quickplots/doumont activate/.code={%
+    \def\qpp@doumontactive{1}%
+    \qpp@doumontshift
+    \let\pgfplots@drawaxis@outerlines@separate@onorientedsurf\qpp@doumont@outer
+    \let\pgfplots@assign@default@tick@foraxis\qpp@doumont@defaultticks},
+}
+% Only replace *automatic* ticks. This native hook is called after the
+% final limits (including enlargement and data scaling) have been computed.
+% Explicit tick lists, tick=data, and tick=\empty bypass it naturally.
+% Preserve other native tick-selection mechanisms such as tick distance,
+% tickten, symbolic categories and explicitly supplied tick labels.
+\let\qpp@native@defaultticks\pgfplots@assign@default@tick@foraxis
+\def\qpp@doumont@defaultticks#1{%
+  \def\qpp@endpointticks{0}%
+  \ifx\qpp@doumontmode\qpp@doumontdetached
+    \def\qpp@endpointticks{1}%
+    \pgfkeysgetvalue{/pgfplots/#1tick distance}\qpp@tickdistance
+    \ifx\qpp@tickdistance\pgfutil@empty\else\def\qpp@endpointticks{0}\fi
+    \expandafter\ifx\csname pgfplots@#1tickten\endcsname\pgfutil@empty\else
+      \def\qpp@endpointticks{0}%
+    \fi
+    \ifcsname pgfplots@symbolic@coords@#1@inverse\endcsname
+      \def\qpp@endpointticks{0}%
+    \fi
+    \expandafter\ifx\csname pgfplots@#1ticklabel\expandafter\endcsname
+      \csname pgfplots@user@ticklabel@list@#1\endcsname
+      \def\qpp@endpointticks{0}%
+    \fi
+  \fi
+  \if1\qpp@endpointticks
+    % The limits already live in the internal coordinate system, exactly
+    % like the tick list returned by the native automatic tick generator.
+    % Do not log-transform or data-scale them a second time.
+    \expandafter\edef\csname pgfplots@#1tick\endcsname{%
+      \csname pgfplots@#1min\endcsname,\csname pgfplots@#1max\endcsname}%
+    \pgfplots@determinedefaultvalues@needs@check@uniformtickfalse
+    \pgfplots@isuniformticktrue
+    \pgfmathsubtract@{\csname pgfplots@#1max\endcsname}{\csname pgfplots@#1min\endcsname}%
+    \expandafter\let\csname pgfplots@tick@distance@#1\endcsname\pgfmathresult
+    % Automatic logarithmic minor ticks would otherwise assume a full decade.
+    % Retain explicitly supplied minor tick positions and linear minor counts.
+    \pgfplots@if{pgfplots@#1islinear}{}{%
+      \csname pgfplots@#1minorticksfalse\endcsname
+      \csname pgfplots@#1minorgridsfalse\endcsname}%
+  \else
+    \qpp@native@defaultticks{#1}%
+  \fi
+}
+% PGFPlots prepares the tick lists after choosing limits, log transforms,
+% symbolic-coordinate transforms and tick filters. Reuse these final values
+% (in its internal scaled coordinate system), not the raw xtick/ytick keys.
+% Only intercept the path for an outer spine, never grid lines or ticks.
+\let\qpp@native@outer\pgfplots@drawaxis@outerlines@separate@onorientedsurf
+\def\qpp@doumont@outer#1#2{%
+  \begingroup
+    \ifx\qpp@doumontmode\qpp@doumontdetached
+      \let\pgfplots@drawgridlines@onorientedsurf@fromto\qpp@doumont@span
+    \fi
+    \qpp@native@outer{#1}{#2}%
+  \endgroup
+}
+% The oriented surface has already been swapped by the native outer-spine
+% renderer: B is the running coordinate, A is the fixed edge coordinate.
+% Take extrema, rather than list order, to handle unsorted/reversed ticks.
+% No span is drawn for an empty list or a single distinct major tick.
+\def\qpp@doumont@span#1{%
+  \def\qpp@spanlo{}\def\qpp@spanhi{}%
+  \expandafter\let\expandafter\qpp@spanticks
+    \csname pgfplots@prepared@tick@positions@major@\pgfplotspointonorientedsurfaceB\endcsname
+  \pgfplotslistforeachungrouped\qpp@spanticks\as\qpp@spantick{%
+    \expandafter\qpp@doumont@tick\qpp@spantick}%
+  \ifx\qpp@spanlo\pgfutil@empty\else
+    \ifdim\qpp@spanlo pt<\qpp@spanhi pt\relax
+      \pgfpathmoveto{\pgfplotspointonorientedsurfaceab{#1}{\qpp@spanlo}}%
+      \pgfpathlineto{\pgfplotspointonorientedsurfaceab{#1}{\qpp@spanhi}}%
+    \fi
+  \fi
+}
+\def\qpp@doumont@tick#1#2{%
+  \ifx\qpp@spanlo\pgfutil@empty
+    \def\qpp@spanlo{#2}\def\qpp@spanhi{#2}%
+  \else
+    \ifdim#2pt<\qpp@spanlo pt\relax\def\qpp@spanlo{#2}\fi
+    \ifdim#2pt>\qpp@spanhi pt\relax\def\qpp@spanhi{#2}\fi
+  \fi
+}
+
+% Doumont-inspired theme. Inspired by Effective graphical displays (2010),
+% not an official implementation. Colors and dimensions are our own choices.
+\definecolor{quickplotsOrange}{RGB}{218,125,0}
+\definecolor{quickplotsGray}{RGB}{115,115,115}
+\pgfplotsset{
+  quickplots/axis/doumont/.style={
+    axis x line*=bottom,
+    axis y line*=left,
+    % Detach and trim spines to the prepared major-tick interval.
+    axis line style={draw=quickplotsGray,line width=.4pt},
+    quickplots/doumont activate,
+    tick style={draw=quickplotsGray,line width=.4pt},
+    tick align=inside,
+    major tick length=3pt,
+    minor tick num=0,
+    grid=none,
+    tick label style={font=\small,text=quickplotsGray},
+    xlabel near ticks,
+    xlabel style={font=\small,text=quickplotsGray},
+    every axis y label/.style={at={(axis description cs:0,1)},anchor=south west,
+      font=\small,text=quickplotsGray,inner sep=0pt,yshift=9pt,align=left},
+    title style={at={(axis description cs:.5,1)},anchor=south,yshift=3pt,inner sep=0pt},
+    legend style={draw=none,fill=none,font=\small},
+  },
+  quickplots/line/doumont/.style={
+    color=quickplotsOrange,line width=1pt,mark=none,
+  },
+}
+
+% BBC Audiences dashboard-inspired theme (unofficial).
+% Palette sampled approximately from the supplied dashboard screenshot.
+\definecolor{quickplotsBBCBackground}{RGB}{246,246,246}
+\definecolor{quickplotsBBCRed}{RGB}{215,57,51}
+\definecolor{quickplotsBBCText}{RGB}{51,51,51}
+\pgfplotsset{
+  quickplots/axis/bbc/.style={
+    font=\sffamily\small,
+    axis background/.style={fill=quickplotsBBCBackground},
+    axis x line*=bottom,
+    axis y line*=left,
+    axis line style={draw=none},
+    tick align=outside,
+    tick style={draw=quickplotsBBCText,line width=.35pt},
+    major tick length=2pt,
+    minor tick num=0,
+    grid=none,
+    tick label style={font=\sffamily\footnotesize,text=quickplotsBBCText},
+    label style={font=\sffamily\small,text=quickplotsBBCText},
+    title style={font=\sffamily\small\bfseries,text=quickplotsBBCText,
+      at={(axis description cs:0,1.04)},anchor=south west,inner sep=0pt},
+    legend style={draw=none,fill=none,font=\sffamily\footnotesize},
+  },
+  quickplots/line/bbc/.style={
+    color=quickplotsBBCRed,line width=1.1pt,mark=none,
+  },
+}
+
+% Muted infographic palette, inspired by the supplied reference image.
+% The line stays charcoal; teal and coral are available as accent styles.
+\definecolor{quickplotsInfoBackground}{RGB}{238,236,232}
+\definecolor{quickplotsInfoGrid}{RGB}{213,210,202}
+\definecolor{quickplotsInfoCharcoal}{RGB}{70,71,66}
+\definecolor{quickplotsInfoTeal}{RGB}{5,86,95}
+\definecolor{quickplotsInfoCoral}{RGB}{230,132,115}
+\pgfplotsset{
+  quickplots/axis/infographic/.style={
+    font=\sffamily\small,
+    axis background/.style={fill=quickplotsInfoBackground},
+    axis x line*=bottom,
+    axis y line*=left,
+    axis line style={draw=none},
+    tick style={draw=none},
+    grid=major,
+    major grid style={draw=quickplotsInfoGrid,line width=.35pt},
+    minor tick num=0,
+    tick label style={font=\sffamily\footnotesize,text=quickplotsInfoCharcoal},
+    label style={font=\sffamily\small,text=quickplotsInfoCharcoal},
+    title style={font=\sffamily\small\bfseries,text=quickplotsInfoCharcoal,
+      at={(axis description cs:0,1.04)},anchor=south west,inner sep=0pt},
+    legend style={draw=none,fill=none,font=\sffamily\footnotesize},
+  },
+  quickplots/line/infographic/.style={
+    color=quickplotsInfoCharcoal,line width=.95pt,line join=round,
+    mark=*,mark size=2pt,
+    mark options={solid,draw=quickplotsInfoCharcoal,fill=quickplotsInfoBackground,line width=.8pt},
+  },
+  quickplots/infographic teal/.style={color=quickplotsInfoTeal,
+    mark options={solid,draw=quickplotsInfoTeal,fill=quickplotsInfoBackground,line width=.8pt}},
+  quickplots/infographic coral/.style={color=quickplotsInfoCoral,
+    mark options={solid,draw=quickplotsInfoCoral,fill=quickplotsInfoBackground,line width=.8pt}},
+}
+
+% Textbook theme reproduces the supplied myaxis/myplot definitions.
+% Use the dvipsnames CMYK value under a private name, avoiding option clashes.
+\definecolor{quickplotsMaroon}{cmyk}{0,0.87,0.68,0.32}
+\pgfplotsset{
+  % Read the actual native scale flags, after PGFPlots' scale pass.
+  % This also handles xmode/ymode directly and user-defined scale styles.
+  % For logarithmic axes, prefer edge axes: zero cannot be displayed.
+  quickplots/textbook axis placement/.code={%
+    \ifpgfplots@xislinear
+      \ifpgfplots@yislinear
+        \pgfkeysalso{axis lines=middle}%
+      \else
+        \pgfkeysalso{axis lines=box,axis x line=bottom,axis y line=left}%
+      \fi
+    \else
+      \pgfkeysalso{axis lines=box,axis x line=bottom,axis y line=left}%
+    \fi
+  },
+  quickplots/axis/textbook/.style={
+    quickplots/textbook axis placement,
+    samples=100,
+    width=12cm,height=6cm,
+    grid=both,
+    thick,
+  },
+  quickplots/line/textbook/.style={color=quickplotsMaroon,ultra thick,mark=none},
+  quickplots/marker/textbook/.style={
+    only marks,mark=*,thick,mark options={fill=white},color=quickplotsMaroon,
+  },
+}
+
+% Old keys remain aliases; textbook is the canonical theme name.
+\pgfplotsset{
+  quickplots/axis/maroon/.style={quickplots/axis/textbook},
+  quickplots/line/maroon/.style={quickplots/line/textbook},
+  quickplots/marker/maroon/.style={quickplots/marker/textbook},
+}
+
+% classicthesis-inspired figures: inherit the document's serif and math fonts,
+% follow the available line width, and reuse the thesis title accent if present.
+% No dependency on classicthesis or changes to document-wide typography.
+\definecolor{quickplotsClassicInk}{gray}{0.25}
+\pgfplotsset{
+  quickplots/classicthesis accent/.code={%
+    \@ifpackageloaded{classicthesis}{%
+      \pgfkeysalso{color=CTtitle}%
+    }{\pgfkeysalso{color=quickplotsMaroon}}%
+  },
+  quickplots/axis/classicthesis/.style={
+    width=.94\linewidth,height=.53\linewidth,
+    font=\rmfamily\small,
+    axis x line*=bottom,axis y line*=left,
+    axis line style={draw=quickplotsClassicInk,line width=.4pt},
+    tick align=outside,major tick length=2.5pt,minor tick num=0,
+    tick style={draw=quickplotsClassicInk,line width=.4pt},
+    tick label style={font=\rmfamily\footnotesize,text=quickplotsClassicInk},
+    label style={font=\rmfamily\small,text=black},
+    title style={font=\rmfamily\small,text=black},
+    legend style={draw=none,fill=none,font=\rmfamily\footnotesize},
+    grid=none,
+  },
+  quickplots/line/classicthesis/.style={
+    quickplots/classicthesis accent,line width=.85pt,mark=none,
+  },
+  quickplots/marker/classicthesis/.style={
+    quickplots/classicthesis accent,only marks,mark=*,mark size=1.8pt,
+    mark options={solid,fill=white,line width=.6pt},
+  },
+}
+
+
+% DMOL: the first five colours of the book's Matplotlib palette and ivory axes.
+% The document's typewriter family is used instead of requiring Courier Prime.
+\definecolor{quickplotsDMOLCharcoal}{HTML}{444444}
+\definecolor{quickplotsDMOLEmerald}{HTML}{1BBC9B}
+\definecolor{quickplotsDMOLLavender}{HTML}{A895BB}
+\definecolor{quickplotsDMOLCoral}{HTML}{F06060}
+\definecolor{quickplotsDMOLAmber}{HTML}{F3B562}
+\definecolor{quickplotsDMOLSky}{HTML}{80CEDB}
+\definecolor{quickplotsDMOLBackground}{HTML}{F5F4E9}
+\definecolor{quickplotsDMOLInk}{HTML}{333333}
+% MONAI: brand-inspired, with the approved darker teal as the primary colour.
+\definecolor{quickplotsMONAITeal}{HTML}{009E93}
+\definecolor{quickplotsMONAIIndigo}{HTML}{3E5CAD}
+\definecolor{quickplotsMONAIBlue}{HTML}{05789E}
+\definecolor{quickplotsMONAIViolet}{HTML}{8056B3}% retained for compatibility
+\definecolor{quickplotsMONAIRose}{HTML}{C45478}
+\definecolor{quickplotsMONAIAmber}{HTML}{D97706}
+\definecolor{quickplotsMONAISlate}{HTML}{64748B}
+\definecolor{quickplotsMONAIDeep}{HTML}{007E76}
+\definecolor{quickplotsMONAIBackground}{HTML}{F8FAFC}
+\definecolor{quickplotsMONAIGrid}{HTML}{E2E8F0}
+\definecolor{quickplotsMONAIAxis}{HTML}{94A3B8}
+\definecolor{quickplotsMONAIInk}{HTML}{334155}
+\definecolor{quickplotsMONAITitle}{HTML}{0B1120}
+\pgfplotsset{
+  quickplots/axis/dmol/.style={
+    width=8cm,height=6.15385cm,font=\ttfamily\small,
+    axis lines=box,axis background/.style={fill=quickplotsDMOLBackground},
+    axis line style={draw=quickplotsDMOLInk,line width=.6pt},
+    tick align=outside,xtick pos=left,ytick pos=left,
+    major tick length=3pt,minor tick num=0,grid=none,
+    tick style={draw=quickplotsDMOLInk,line width=.5pt},
+    tick label style={font=\ttfamily\footnotesize,text=quickplotsDMOLInk},
+    label style={font=\ttfamily\small,text=quickplotsDMOLInk},
+    title style={font=\ttfamily\small,text=quickplotsDMOLInk},
+    legend style={fill=quickplotsDMOLBackground,draw=quickplotsDMOLInk!30,font=\ttfamily\footnotesize},
+  },
+  quickplots/line/dmol/.style={color=quickplotsDMOLCharcoal,line width=1.1pt,mark=none},
+  quickplots/axis/monai/.style={
+    width=8cm,height=5cm,font=\sffamily\small,
+    axis x line*=bottom,axis y line*=left,
+    y axis line style={draw=none},
+    axis background/.style={fill=white},
+    axis line style={draw=quickplotsMONAIAxis,line width=.45pt},
+    tick align=outside,major tick length=0pt,minor tick num=0,
+    grid=none,ymajorgrids=true,major grid style={draw=quickplotsMONAIGrid,line width=.4pt},
+    tick label style={font=\sffamily\footnotesize,text=quickplotsMONAIInk},
+    label style={font=\sffamily\small,text=quickplotsMONAIInk},
+    title style={font=\sffamily\small\bfseries,text=quickplotsMONAITitle,
+      at={(axis description cs:0,1.04)},anchor=south west,inner sep=0pt},
+    legend style={draw=none,fill=none,font=\sffamily\footnotesize,text=quickplotsMONAIInk},
+  },
+  quickplots/monai grid/.is choice,
+  quickplots/monai grid/true/.style={ymajorgrids=true,y axis line style={draw=none}},
+  quickplots/monai grid/false/.style={ymajorgrids=false,y axis line style={draw=quickplotsMONAIAxis,line width=.45pt}},
+  quickplots/monai grid/.default=true,
+  quickplots/line/monai/.style={color=quickplotsMONAITeal,line width=1.2pt,line join=round,line cap=round,mark=none},
+  quickplots/fill/dmol/.style={fill,line width=.4pt},
+  quickplots/fill/monai/.style={fill,draw opacity=0},
+  quickplots/point/dmol/.style={mark options={solid},mark size=1.8pt},
+  quickplots/point/monai/.style={mark options={solid},mark size=1.8pt},
+}
+
+% =====================================================================
+% 2. Plot handlers and per-type styling
+% =====================================================================
+% Native statistical handlers; no external programs or shell escape needed.
+\usepgfplotslibrary{statistics,groupplots}
+
+% Type-specific defaults, layered on top of each theme's line style.
+% The plain variants use the ordinary native PGFPlots cycle colours.
+\pgfplotsset{
+  quickplots/type/smooth/.style={smooth},
+  quickplots/type/constant/.style={const plot},
+  quickplots/type/bar/.style={mark=none},
+  quickplots/type/histogram/.style={hist,mark=none},
+  % Independent native histogram switches: both true gives a binned CDF.
+  quickplots/density/.style={/pgfplots/hist/density=#1},
+  quickplots/density/.default=true,
+  quickplots/cumulative/.style={/pgfplots/hist/cumulative=#1},
+  quickplots/cumulative/.default=true,
+  quickplots/type/box/.style={boxplot,mark=*,mark size=1.7pt},
+  quickplots/type/stem/.style={quickplots/value clearance=3pt,ycomb,mark=*,mark size=1.8pt},
+  quickplots/type/comb/.style={quickplots/value clearance=3pt,only marks,mark=*,mark size=1.8pt},
+  quickplots/type/area/.style={mark=none,fill,fill opacity=.20},
+  quickplots/type/scatter/.style={quickplots/value clearance=3pt,only marks,mark=*,mark size=2pt},
+  quickplots/axis type/scatter/monai/.style={grid=none,ymajorgrids=false,axis y line*=left,y axis line style={draw=quickplotsMONAIAxis,line width=.45pt}},
+  quickplots/axis type/comb/monai/.style={grid=none,ymajorgrids=false,axis y line*=left,y axis line style={draw=quickplotsMONAIAxis,line width=.45pt}},
+  quickplots/axis type/bar/.style={ybar,enlarge x limits=.18},
+  % A zero lower limit is meaningful only on a linear count axis.
+  quickplots/histogram lower limit/.code={%
+    \ifpgfplots@yislinear\pgfkeysalso{ymin=0}\fi},
+  quickplots/axis type/histogram/.style={ybar interval,x tick label as interval=false,
+    quickplots/histogram lower limit},
+  quickplots/axis type/histogram/doumont/.style={xmajorgrids=false},
+  quickplots/axis type/histogram/bbc/.style={xmajorgrids=false},
+  quickplots/axis type/histogram/classicthesis/.style={xmajorgrids=false},
+  quickplots/axis type/histogram/dmol/.style={grid=none},
+  quickplots/axis type/histogram/monai/.style={xmajorgrids=false,ymajorgrids=true},
+  quickplots/axis type/box/.style={boxplot/draw direction=y,xtick=\empty,
+    xmin=.3,xmax=1.7},
+  quickplots/axis type/area/.style={axis on top},
+  % Filled bars, outlined boxes, and hollow markers in the custom themes.
+  quickplots/fill/doumont/.style={fill=quickplotsOrange,draw=quickplotsOrange,line width=.4pt},
+  quickplots/fill/bbc/.style={fill=quickplotsBBCRed,draw=quickplotsBBCRed,line width=.4pt},
+  quickplots/fill/infographic/.style={fill=quickplotsInfoTeal,draw=quickplotsInfoTeal,line width=.4pt},
+  quickplots/fill/textbook/.style={fill=quickplotsMaroon!30,draw=quickplotsMaroon,line width=.8pt},
+  quickplots/fill/classicthesis/.style={fill,fill opacity=.22,line width=.6pt},
+  quickplots/point/doumont/.style={mark options={solid,fill=white,line width=.65pt}},
+  quickplots/point/bbc/.style={mark options={solid,fill=quickplotsBBCBackground,line width=.8pt}},
+  quickplots/point/infographic/.style={mark options={solid,draw=quickplotsInfoCharcoal,fill=quickplotsInfoBackground,line width=.8pt}},
+  quickplots/point/textbook/.style={mark options={solid,fill=white,line width=.8pt}},
+  quickplots/point/classicthesis/.style={mark options={solid,fill=white,line width=.6pt}},
+}
+% Horizontal bars, tracks, and value-label modes.
+\pgfplotsset{
+  quickplots/orientation/.is choice,
+  quickplots/orientation/vertical/.style={ybar},
+  quickplots/orientation/horizontal/.style={xbar,enlarge y limits=.16},
+  quickplots/bar track/.is choice,
+  quickplots/bar track/true/.code={\def\qpp@bartrack{true}},
+  quickplots/bar track/false/.code={\def\qpp@bartrack{false}},
+  quickplots/bar track/.default=true,
+  quickplots/values aligned/.style={nodes near coords,nodes near coords style={anchor=west,xshift=4pt,font=\footnotesize}},
+  quickplots/annotate/aligned/.code={\def\qpp@annotate{aligned}},
+}
+% An optional semantic rather than per-series colour policy for box plots.
+% The series policy is the original one, unchanged by default.
+\pgfplotsset{
+  quickplots/box colors/.is choice,
+  quickplots/box colors/series/.style={},
+  quickplots/box colors/element/.style={
+    boxplot/every box/.append style={draw=\pgfkeysvalueof{/pgfplots/quickplots/box color},fill=\pgfkeysvalueof{/pgfplots/quickplots/box color},fill opacity=.15},
+    boxplot/every whisker/.append style={draw=\pgfkeysvalueof{/pgfplots/quickplots/box whisker color}},
+    boxplot/every median/.append style={draw=\pgfkeysvalueof{/pgfplots/quickplots/box median color}},
+    mark options={draw=\pgfkeysvalueof{/pgfplots/quickplots/box outlier color},fill=\pgfkeysvalueof{/pgfplots/quickplots/box outlier color}},
+    /tikz/quickplots box observation/.append style={fill=\pgfkeysvalueof{/pgfplots/quickplots/box point color}},
+    /tikz/quickplots box rug/.append style={draw=\pgfkeysvalueof{/pgfplots/quickplots/box point color}},
+    /tikz/quickplots box median glyph/.append style={fill=\pgfkeysvalueof{/pgfplots/quickplots/box median color}}},
+  quickplots/box color/.initial=quickplotsMONAITeal,
+  quickplots/box point color/.initial=quickplotsMONAISlate,
+  quickplots/box outlier color/.initial=quickplotsMONAIAmber,
+  quickplots/box median color/.initial=quickplotsMONAIDeep,
+  quickplots/box whisker color/.initial=quickplotsMONAITeal,
+}
+% Each kind can override its theme's base line style independently.
+\def\qpp@registertypes#1{%
+  \pgfplotsset{
+    quickplots/type/bar/#1/.style={quickplots/fill/#1},
+    quickplots/type/histogram/#1/.style={quickplots/fill/#1},
+    quickplots/type/scatter/#1/.style={quickplots/point/#1},
+    quickplots/type/comb/#1/.style={quickplots/point/#1},
+    quickplots/type/stem/#1/.style={quickplots/point/#1},
+    quickplots/type/box/#1/.style={quickplots/point/#1,line width=.8pt,
+      boxplot/every box/.append style={fill,fill opacity=.16}},
+  }%
+}
+\qpp@registertypes{doumont}
+\qpp@registertypes{bbc}
+\qpp@registertypes{infographic}
+\qpp@registertypes{textbook}
+\qpp@registertypes{classicthesis}
+\qpp@registertypes{dmol}
+\qpp@registertypes{monai}
+\pgfplotsset{
+  quickplots/type/histogram/dmol/.style={quickplots/fill/dmol,fill opacity=.42},
+  quickplots/type/histogram/monai/.style={quickplots/fill/monai,fill opacity=.45},
+  quickplots/type/area/dmol/.style={fill opacity=.25},
+  quickplots/type/area/monai/.style={fill opacity=.20},
+}
+
+% =====================================================================
+% Boxplot appearance presets (independent of theme and native statistics)
+% =====================================================================
+\def\qpp@boxstyle{0}
+\def\qpp@boxstyle@validate#1{%
+  \ifcsname pgfk@/pgfplots/quickplots/box appearance/#1/.@cmd\endcsname
+    \def\qpp@boxstyle{#1}%
+  \else
+    \PackageError{quickplots}{Unknown boxstyle `#1'}{Choose an integer from 0 to 9.}%
+  \fi}
+% Capture the native array of sorted, finite samples once, while statistics
+% are surveyed. Store it in the serialized plot options for visualization.
+% The TeX statistics backend is selected only for sample-overlay styles.
+\let\qpp@box@nativecompute\pgfplotsplothandlersurveyend@boxplot@computestats
+\def\qpp@box@capture{%
+  \def\qpp@boxdata{}%
+  \pgfplotsarrayforeachungrouped\pgfp@boxplot@@\as\qpp@boxvalue{%
+    \pgfplotscoordmath{float}{tostring}{\qpp@boxvalue}%
+    \edef\qpp@boxdata{\qpp@boxdata\pgfmathresult,}%
+  }%
+  \edef\qpp@boxsave{\noexpand\pgfplotsplothandlersurveyaddoptions{/pgfplots/quickplots/box observations={\qpp@boxdata}}}%
+  \qpp@boxsave
+  \qpp@box@nativecompute
+}
+% Draw observations in native boxplot coordinates; jitter is deterministic
+% and only moves along the categorical axis, never the measured value.
+% Styles 4,6,7 use native outlier marks; style 9 shows all samples as circles.
+\def\qpp@box@drawobservation#1#2{%
+  \ifnum\qpp@boxstyle=6\relax
+    \draw[quickplots box rug] (boxplot box cs:#1,.02) -- (boxplot box cs:#1,.98);%
+  \else
+    \pgfmathparse{0.5+0.58*sin(137.507764*(#2+1))}%
+    \edef\qpp@boxjitter{\pgfmathresult}%
+    \path[quickplots box observation] (boxplot box cs:#1,\qpp@boxjitter) circle[radius=1.65pt];%
+  \fi
+}
+\def\qpp@box@observations{%
+  \begingroup
+  \pgfkeysgetvalue{/pgfplots/quickplots/box observations}\qpp@boxdata
+  \pgfmathfloatparsenumber{\pgfplotsboxplotvalue{lower whisker}}\let\qpp@boxlo\pgfmathresult
+  \pgfmathfloatparsenumber{\pgfplotsboxplotvalue{upper whisker}}\let\qpp@boxhi\pgfmathresult
+  \def\qpp@boxindex{0}%
+  \@for\qpp@boxvalue:=\qpp@boxdata\do{%
+    \ifx\qpp@boxvalue\pgfutil@empty\else
+      \ifnum\qpp@boxstyle=9\relax
+        \qpp@box@drawobservation{\qpp@boxvalue}{\qpp@boxindex}%
+      \else
+        \pgfmathfloatparsenumber{\qpp@boxvalue}\let\qpp@boxfloat\pgfmathresult
+        \pgfplotscoordmath{float}{if less than}{\qpp@boxfloat}{\qpp@boxlo}{}{%
+          \pgfplotscoordmath{float}{if less than}{\qpp@boxhi}{\qpp@boxfloat}{}{%
+            \qpp@box@drawobservation{\qpp@boxvalue}{\qpp@boxindex}}}%
+      \fi
+      \edef\qpp@boxindex{\number\numexpr\qpp@boxindex+1\relax}%
+    \fi
+  }%
+  \endgroup
+}
+% The contrast marks in a filled box reuse the theme's paper colour.
+% They are not independent palette entries or extra series.
+\def\qpp@box@paper{%
+  \colorlet{quickplotsBoxPaper}{white}%
+  \ifcsname qpp@boxpaper@\qpp@theme\endcsname
+    \colorlet{quickplotsBoxPaper}{\csname qpp@boxpaper@\qpp@theme\endcsname}%
+  \fi}
+\def\qpp@boxpaper@bbc{quickplotsBBCBackground}
+\def\qpp@boxpaper@infographic{quickplotsInfoBackground}
+\def\qpp@boxpaper@dmol{quickplotsDMOLBackground}
+\def\qpp@boxpaper@monai{quickplotsMONAIBackground}
+% Shape of a notched box: use the conventional median +/- 1.57 IQR/sqrt(n)
+% notch depth, capped at the quartiles for a non-self-intersecting outline.
+\def\qpp@box@notch{%
+  \begingroup
+  \pgfkeys{/pgf/fpu=true,/pgf/fpu/output format=fixed}%
+  \pgfmathparse{max(\pgfplotsboxplotvalue{lower quartile},\pgfplotsboxplotvalue{median}-1.57*(\pgfplotsboxplotvalue{upper quartile}-\pgfplotsboxplotvalue{lower quartile})/sqrt(max(1,\pgfplotsboxplotvalue{sample size})))}%
+  \xdef\qpp@boxnotchlo{\pgfmathresult}%
+  \pgfmathparse{min(\pgfplotsboxplotvalue{upper quartile},\pgfplotsboxplotvalue{median}+1.57*(\pgfplotsboxplotvalue{upper quartile}-\pgfplotsboxplotvalue{lower quartile})/sqrt(max(1,\pgfplotsboxplotvalue{sample size})))}%
+  \xdef\qpp@boxnotchhi{\pgfmathresult}%
+  \endgroup
+  \draw[/pgfplots/boxplot/every box/.try]
+    (boxplot box cs:\pgfplotsboxplotvalue{lower quartile},0)
+    -- (boxplot box cs:\qpp@boxnotchlo,0)
+    -- (boxplot box cs:\pgfplotsboxplotvalue{median},.13)
+    -- (boxplot box cs:\qpp@boxnotchhi,0)
+    -- (boxplot box cs:\pgfplotsboxplotvalue{upper quartile},0)
+    -- (boxplot box cs:\pgfplotsboxplotvalue{upper quartile},1)
+    -- (boxplot box cs:\qpp@boxnotchhi,1)
+    -- (boxplot box cs:\pgfplotsboxplotvalue{median},.87)
+    -- (boxplot box cs:\qpp@boxnotchlo,1)
+    -- (boxplot box cs:\pgfplotsboxplotvalue{lower quartile},1) -- cycle;
+}
+\tikzset{
+  quickplots box observation/.style={fill,draw=none,fill opacity=.26},
+  quickplots box rug/.style={solid,line width=.35pt,draw opacity=.32},
+  quickplots box median glyph/.style={fill},
+}
+\pgfplotsset{
+  % At axis level the selector also changes axis geometry. At series level
+  % the parser has already selected the style; avoid late axis changes.
+  boxstyle/.style={/pgfplots/quickplots/boxstyle=#1},
+  quickplots/boxstyle/.code={\qpp@boxstyle@validate{#1}%
+    \pgfplotsifinaxis{\pgfkeysalso{/pgfplots/quickplots/box axes/#1}}{}},
+  quickplots/box series mode/.code={\pgfkeys{/pgfplots/quickplots/boxstyle/.code={}}},
+  quickplots/box selected/.store in=\qpp@boxstyle,
+  quickplots/box observations/.initial={},
+  quickplots/box capture/.code={\let\pgfplotsplothandlersurveyend@boxplot@computestats\qpp@box@capture},
+  quickplots/box overlay/.style={lua backend=false,quickplots/box capture,
+    boxplot/draw/lower whisker/.prefix code={\qpp@box@observations}},
+  quickplots/box stems/.style={boxplot/draw/whisker/.code 2 args={%
+    \draw[/pgfplots/boxplot/every whisker/.try] (boxplot cs:##1) -- (boxplot cs:##2);}},
+  quickplots/box no outliers/.style={boxplot/ensure mark=false,mark=none},
+  quickplots/box dashed capped/.style={boxplot/draw/whisker/.code 2 args={%
+    \draw[/pgfplots/boxplot/every whisker/.try,densely dashed] (boxplot cs:##1) -- (boxplot cs:##2);%
+    \draw[/pgfplots/boxplot/every whisker/.try,solid] (boxplot whisker cs:##2,0)--(boxplot whisker cs:##2,1);}},
+  quickplots/box contrast/.code={\qpp@box@paper},
+  quickplots/box mean circle/.style={boxplot/average=auto,
+    boxplot/every average/.style={mark=*,mark size=1.9pt,solid,fill opacity=1,draw opacity=1}},
+  quickplots/box mean square/.style={boxplot/average=auto,
+    boxplot/every average/.style={mark=square*,mark size=1.9pt,solid,fill opacity=1,draw opacity=1}},
+  quickplots/box notch/.style={boxplot/draw/box/.code={\qpp@box@notch},
+    boxplot/draw/median/.code={\draw[/pgfplots/boxplot/every median/.try]
+      (boxplot box cs:\pgfplotsboxplotvalue{median},.13)--(boxplot box cs:\pgfplotsboxplotvalue{median},.87);}},
+  quickplots/box appearance/0/.style={},
+  quickplots/box appearance/1/.style={quickplots/box no outliers,quickplots/box stems,
+    boxplot/average=,boxplot/box extend=.50,
+    boxplot/every box/.append style={fill=none},boxplot/every whisker/.append style={densely dashed},
+    boxplot/every median/.append style={line width=1.1pt}},
+  quickplots/box appearance/2/.style={boxplot/box extend=.50,boxplot/whisker extend=.40,
+    mark=*,mark size=2pt,mark options={solid,fill opacity=1},quickplots/box mean circle,
+    quickplots/box contrast,quickplots/box dashed capped,
+    boxplot/every box/.append style={fill,fill opacity=.86},
+    boxplot/draw/average/.code={%
+      \path[fill=quickplotsBoxPaper,draw=none] (boxplot cs:\pgfplotsboxplotvalue{average}) circle[radius=1.9pt];},
+    boxplot/every median/.append style={draw=quickplotsBoxPaper,line width=1.0pt}},
+  quickplots/box appearance/3/.style={quickplots/box no outliers,quickplots/box stems,
+    quickplots/box notch,quickplots/box mean square,boxplot/box extend=.42,
+    boxplot/every box/.append style={fill,fill opacity=.28}},
+  quickplots/box appearance/4/.style={quickplots/box overlay,quickplots/box stems,
+    quickplots/box mean square,boxplot/box extend=.43,mark=diamond*,mark size=2.3pt,
+    mark options={solid,fill opacity=1},boxplot/every box/.append style={fill=none}},
+  quickplots/box appearance/5/.style={quickplots/box no outliers,quickplots/box stems,
+    boxplot/box extend=.06,boxplot/average=,
+    boxplot/draw/box/.code={},boxplot/draw/median/.code={%
+      \path[quickplots box median glyph,draw=none] (boxplot cs:\pgfplotsboxplotvalue{median}) circle[radius=2.2pt];}},
+  quickplots/box appearance/6/.style={quickplots/box overlay,quickplots/box stems,
+    boxplot/average=,boxplot/box extend=.25,mark=square*,mark size=1.8pt,
+    mark options={solid,fill opacity=1},boxplot/draw/box/.code={},boxplot/draw/median/.code={%
+      \node[inner sep=0pt,minimum size=3.6pt,quickplots box median glyph] at (boxplot cs:\pgfplotsboxplotvalue{median}) {};},
+    boxplot/every whisker/.append style={line width=1.5pt,draw opacity=.75}},
+  quickplots/box appearance/7/.style={quickplots/box overlay,quickplots/box notch,
+    boxplot/draw direction=x,boxplot/box extend=.40,boxplot/whisker extend=.38,
+    boxplot/average=,mark=*,mark size=2.2pt,mark options={solid,fill opacity=1},
+    boxplot/every box/.append style={fill=none}},
+  quickplots/box appearance/8/.style={quickplots/box no outliers,quickplots/box mean circle,
+    boxplot/box extend=.22,boxplot/whisker extend=.22,
+    boxplot/every box/.append style={fill=none},quickplots/box dashed capped,
+    boxplot/draw/median/.code={},
+    boxplot/draw/average/.code={%
+      \path[quickplots box median glyph,draw=none]
+        (boxplot cs:\pgfplotsboxplotvalue{average}) circle[radius=2.2pt];}},
+  quickplots/box appearance/9/.style={quickplots/box overlay,quickplots/box notch,
+    quickplots/box stems,quickplots/box no outliers,boxplot/box extend=.50,boxplot/average=,
+    boxplot/every box/.append style={fill=none,line width=1.1pt}},
+  % Axis layouts deliberately do not assign any colours, fonts or backgrounds.
+  quickplots/box axes/0/.style={},
+  quickplots/box axes base/.code={%
+    \if1\qpp@doumontactive\pgfkeysalso{quickplots/detached=false}\fi
+    \def\qpp@tmp{bbc}\ifx\qpp@theme\qpp@tmp
+      \pgfkeysalso{axis line style={draw=quickplotsBBCText}}\fi
+    \def\qpp@tmp{infographic}\ifx\qpp@theme\qpp@tmp
+      \pgfkeysalso{axis line style={draw=quickplotsInfoCharcoal}}\fi},
+  quickplots/box axes/1/.style={quickplots/box axes base,axis lines*=box,grid=none,ymajorgrids=true,major tick length=3pt,tick align=inside,xtick pos=left,ytick pos=left},
+  quickplots/box axes/2/.style={quickplots/box axes/1},
+  quickplots/box axes/3/.style={quickplots/box axes/1},
+  quickplots/box axes/4/.style={quickplots/box axes base,axis lines*=box,grid=none,major tick length=3pt,tick align=inside,xtick pos=left,ytick pos=left},
+  quickplots/box axes/5/.style={quickplots/box axes base,axis x line*=bottom,axis y line*=left,grid=none},
+  quickplots/box axes/6/.style={quickplots/box axes/5},
+  quickplots/box axes/7/.style={quickplots/box axes base,boxplot/draw direction=x,axis x line*=bottom,axis y line*=left,axis line style={draw=none},tick style={draw=none},grid=none,ymajorgrids=true,xtick=\empty},
+  quickplots/box axes/8/.style={quickplots/box axes base,axis lines*=box,grid=major,major tick length=3pt,tick align=inside,xtick pos=left,ytick pos=left},
+  quickplots/box axes/9/.style={quickplots/box axes/8},
+  quickplots/box standalone axis/.code={%
+    \pgfkeysalso{/pgfplots/quickplots/box axes/\qpp@standboxstyle}%
+    \ifnum\qpp@standboxstyle=7\relax
+      \pgfkeysalso{xmin=,xmax=,xtick=\empty,ymin=.3,ymax=1.7,ytick=\empty}%
+    \fi},
+}
+
+
+% =====================================================================
+% Statistical annotations and Gaussian histogram fits
+% =====================================================================
+% The survey hooks reuse PGFPlots' finite samples and computed bin heights.
+% The visualization hooks only draw paths/nodes, never add extra series.
+\def\qpp@annotate{false}
+\def\qpp@annotationstyle{}
+\def\qpp@annotationprecision{2}
+\def\qpp@annotatemean{false}
+% Deferred annotations live in the enclosing picture, after the axis's
+% clipping scope has closed. This leaves curves and samples clipped while
+% still showing labels at the boundary. The queue resets for each panel.
+\newcount\qpp@annotationid
+\def\qpp@annqueue{}
+\let\qpp@ann@nativebegin\pgfplots@BEGIN@init@and@draw@axis
+\def\pgfplots@BEGIN@init@and@draw@axis{%
+  \global\let\qpp@annqueue\@empty\qpp@ann@nativebegin}
+\let\qpp@ann@nativeend\pgfplots@END@init@and@draw@axis
+\def\pgfplots@END@init@and@draw@axis{%
+  \qpp@ann@nativeend\qpp@annqueue\global\let\qpp@annqueue\@empty}
+\def\qpp@ann@enqueue#1#2#3#4{%
+  \global\advance\qpp@annotationid\@ne
+  \edef\qpp@annname{qpp-ann-\the\qpp@annotationid}%
+  \coordinate (\qpp@annname) at #1;%
+  \edef\qpp@annadd{\noexpand\g@addto@macro\noexpand\qpp@annqueue{%
+    \noexpand\node[anchor=#2,quickplots annotation,\unexpanded\expandafter{\qpp@annotationstyle}]
+      at (\qpp@annname) {\unexpanded{#3}\noexpand\pgfmathprintnumber[fixed,precision=\qpp@annotationprecision]{#4}};}}%
+  \qpp@annadd}
+\def\qpp@fit{none}
+\def\qpp@normal{normal}
+\def\qpp@stat@true{true}
+\def\qpp@histactive{0}
+\tikzset{
+  quickplots annotation/.style={font=\scriptsize,inner sep=1.5pt,text opacity=1},
+  quickplots histogram fit/.style={solid,draw=.!75!black,line width=1.15pt,draw opacity=1,fill=none},
+}
+\pgfplotsset{
+  quickplots/annotate/.is choice,
+  quickplots/annotate/true/.code={\def\qpp@annotate{true}},
+  quickplots/annotate/false/.code={\def\qpp@annotate{false}},
+  quickplots/annotate/auto/.code={\def\qpp@annotate{auto}},
+  quickplots/annotate/.default=true,
+  quickplots/annotations/.style={quickplots/annotate=#1},
+  quickplots/annotations/.default=true,
+  % Unified opt-in value labels; statistics retain their native annotations.
+  quickplots/values/.style={quickplots/annotate=#1},
+  quickplots/values/.default=true,
+  quickplots/value labels/.style={quickplots/annotate=#1},
+  quickplots/value labels/.default=true,
+  quickplots/value clearance/.initial=0pt,
+  quickplots/coordinate values/.code={%
+    \ifx\qpp@annotate\qpp@stat@true
+      % Native scatter activation otherwise enables the default mapped-colour
+      % hook even for ordinary markers. Preserve explicitly enabled scatter.
+      \ifpgfplots@scatterplotenabled
+        \pgfkeysalso{nodes near coords*={\pgfmathprintnumber[fixed,precision=\qpp@annotationprecision]{\pgfplotspointmeta}}}%
+      \else
+        \pgfkeysalso{nodes near coords={\pgfmathprintnumber[fixed,precision=\qpp@annotationprecision]{\pgfplotspointmeta}}}%
+      \fi
+      \pgfkeysalso{nodes near coords style={quickplots annotation,yshift=\pgfkeysvalueof{/pgfplots/quickplots/value clearance}}}%
+      \expandafter\qpp@value@style\expandafter{\qpp@annotationstyle}%
+    \fi},
+  quickplots/annotation style/.store in=\qpp@annotationstyle,
+  quickplots/annotation precision/.store in=\qpp@annotationprecision,
+  quickplots/annotate mean/.is choice,
+  quickplots/annotate mean/true/.code={\def\qpp@annotatemean{true}},
+  quickplots/annotate mean/false/.code={\def\qpp@annotatemean{false}},
+  quickplots/annotate mean/.default=true,
+  quickplots/fit/.is choice,
+  quickplots/fit/normal/.code={\def\qpp@fit{normal}},
+  quickplots/fit/true/.style={quickplots/fit=normal},
+  quickplots/fit/false/.style={quickplots/fit=none},
+  quickplots/fit/none/.code={\def\qpp@fit{none}},
+  quickplots/fit/.default=normal,
+  quickplots/fit style/.style={/tikz/quickplots histogram fit/.append style={#1}},
+  quickplots/hist bins/.initial={},
+  quickplots/hist fit parameters/.initial={},
+  quickplots/hist extras/.style={quickplots/hist active,
+    execute at end plot visualization/.add={}{\qpp@hist@visualize}},
+  quickplots/hist active/.code={\def\qpp@histactive{1}},
+  quickplots/box annotations hook/.style={boxplot/draw/upper whisker/.append code={\qpp@box@annotate}},
+}
+\def\qpp@value@style#1{\pgfkeysalso{nodes near coords style={#1}}}
+% Each label refers to a native computed statistic. The whiskers are not
+% the sample minimum/maximum when there are outliers.
+\def\qpp@box@annotate{%
+  \ifx\qpp@annotate\qpp@stat@true
+    \edef\qpp@boxdirection{\pgfkeysvalueof{/pgfplots/boxplot/draw direction}}%
+    \def\qpp@horiz{x}%
+    \ifx\qpp@boxdirection\qpp@horiz
+      \def\qpp@annanchor{south}\def\qpp@annother{north}%
+    \else
+      \def\qpp@annanchor{west}\def\qpp@annother{east}%
+    \fi
+    \qpp@box@ann{lower whisker}{$w_-$}{1.12}{\qpp@annanchor}%
+    \qpp@box@ann{lower quartile}{$Q_1$}{-.12}{\qpp@annother}%
+    \qpp@box@ann{median}{Med}{1.12}{\qpp@annanchor}%
+    \qpp@box@ann{upper quartile}{$Q_3$}{-.12}{\qpp@annother}%
+    \qpp@box@ann{upper whisker}{$w_+$}{1.12}{\qpp@annanchor}%
+    \ifx\qpp@annotatemean\qpp@stat@true
+      \qpp@box@ann{average}{Mean}{-.12}{\qpp@annother}%
+    \fi
+  \fi}
+\def\qpp@box@ann#1#2#3#4{%
+  \edef\qpp@annvalue{\pgfplotsboxplotvalue{#1}}%
+  \ifx\qpp@annvalue\pgfutil@empty\else
+    \qpp@ann@enqueue{(boxplot box cs:\qpp@annvalue,#3)}{#4}{#2: }{\qpp@annvalue}%
+  \fi}
+% Welford's algorithm: numerically stable population mean and variance for
+% the normal maximum-likelihood fit. Work on the raw finite observations.
+\ExplSyntaxOn
+\int_new:N \l__qpp_hist_n_int
+\fp_new:N \l__qpp_hist_mean_fp
+\fp_new:N \l__qpp_hist_mtwo_fp
+\fp_new:N \l__qpp_hist_delta_fp
+\fp_new:N \l__qpp_hist_value_fp
+\fp_new:N \l__qpp_hist_x_fp
+\fp_new:N \l__qpp_hist_z_fp
+\tl_new:N \l__qpp_hist_path_tl
+\cs_new_protected:Npn \qpp@hist@momentreset {
+  \int_zero:N \l__qpp_hist_n_int
+  \fp_zero:N \l__qpp_hist_mean_fp
+  \fp_zero:N \l__qpp_hist_mtwo_fp
+}
+\cs_new_protected:Npn \qpp@hist@moment #1 {
+  \fp_set:Nn \l__qpp_hist_value_fp {#1}
+  \int_incr:N \l__qpp_hist_n_int
+  \fp_set:Nn \l__qpp_hist_delta_fp {\l__qpp_hist_value_fp-\l__qpp_hist_mean_fp}
+  \fp_add:Nn \l__qpp_hist_mean_fp {\l__qpp_hist_delta_fp/\l__qpp_hist_n_int}
+  \fp_add:Nn \l__qpp_hist_mtwo_fp {\l__qpp_hist_delta_fp*(\l__qpp_hist_value_fp-\l__qpp_hist_mean_fp)}
+}
+\cs_new_protected:Npn \qpp@hist@parameters {
+  \def\qpp@fitparams{}%
+  \fp_compare:nNnTF {\l__qpp_hist_mtwo_fp} > {0}
+    {\edef\qpp@fitparams{{\int_use:N\l__qpp_hist_n_int}{\fp_use:N\l__qpp_hist_mean_fp}{\fp_eval:n{sqrt(\l__qpp_hist_mtwo_fp/\l__qpp_hist_n_int)}}}}
+    {\PackageWarning{quickplots}{Normal~fit~omitted:~zero~sample~variance}}
+}
+% A standard normal CDF approximation (absolute error below 8e-8).
+\cs_new:Npn \__qpp_hist_tail:n #1 {
+  exp(-(#1)^2/2)/sqrt(2*pi)*
+  (0.319381530/(1+0.2316419*(#1))-0.356563782/(1+0.2316419*(#1))^2
+  +1.781477937/(1+0.2316419*(#1))^3-1.821255978/(1+0.2316419*(#1))^4
+  +1.330274429/(1+0.2316419*(#1))^5)
+}
+\cs_new:Npn \__qpp_hist_cdf:n #1 {
+  (#1<0 ? \__qpp_hist_tail:n {abs(#1)} : 1-\__qpp_hist_tail:n {abs(#1)})
+}
+% Expand a path of axis coordinates, so even large physical values and
+% transformed axes are handled by the normal axis coordinate system.
+% Args: N, mean, sigma, bin min, bin max, bin width, density, cumulative.
+\cs_new_protected:Npn \qpp@hist@fitlimits #1#2#3#4#5#6#7#8 {
+  \clist_map_inline:nn {#4,#5,{min(max(#2,#4),#5)}} {
+    \fp_set:Nn \l__qpp_hist_x_fp {##1}
+    \fp_set:Nn \l__qpp_hist_z_fp {(\l__qpp_hist_x_fp-#2)/#3}
+    \int_compare:nNnTF {#8}={1}
+      {\fp_set:Nn \l__qpp_hist_value_fp {\__qpp_hist_cdf:n{\l__qpp_hist_z_fp}*(#7=1 ? 1 : #1)}}
+      {\fp_set:Nn \l__qpp_hist_value_fp {exp(-\l__qpp_hist_z_fp^2/2)/(sqrt(2*pi)*#3)*(#7=1 ? 1 : #1*#6)}}
+    \use:e{\exp_not:N\qpp@hist@limitpoint{\fp_use:N\l__qpp_hist_x_fp}{\fp_use:N\l__qpp_hist_value_fp}}
+  }
+}
+\cs_new_protected:Npn \qpp@hist@fitdraw #1#2#3#4#5#6#7#8 {
+  \tl_clear:N \l__qpp_hist_path_tl
+  \int_step_inline:nnn {0}{80} {
+    \fp_set:Nn \l__qpp_hist_x_fp {#4+(#5-#4)*##1/80}
+    \fp_set:Nn \l__qpp_hist_z_fp {(\l__qpp_hist_x_fp-#2)/#3}
+    \int_compare:nNnTF {#8}={1}
+      {\fp_set:Nn \l__qpp_hist_value_fp {\__qpp_hist_cdf:n{\l__qpp_hist_z_fp}*(#7=1 ? 1 : #1)}}
+      {\fp_set:Nn \l__qpp_hist_value_fp {exp(-\l__qpp_hist_z_fp^2/2)/(sqrt(2*pi)*#3)*(#7=1 ? 1 : #1*#6)}}
+    \int_compare:nNnT {##1}>{0}{\tl_put_right:Nn \l__qpp_hist_path_tl {--}}
+    \tl_put_right:Nx \l__qpp_hist_path_tl {(axis~cs\c_colon_str\fp_use:N\l__qpp_hist_x_fp,\fp_use:N\l__qpp_hist_value_fp)}
+  }
+  \use:e {\exp_not:N\draw[quickplots~histogram~fit] \exp_not:V\l__qpp_hist_path_tl;}
+}
+\ExplSyntaxOff
+% The histogram's native sample list contains one PGF floating-point value
+% per group; consume a copy before PGFPlots bins and clears the list.
+\def\qpp@hist@limitpoint#1#2{%
+  \begingroup
+  \def\pgfplots@current@point@x{#1}\def\pgfplots@current@point@y{#2}%
+  \let\pgfplots@current@point@z\pgfutil@empty
+  \pgfplotsaxisparsecoordinate\pgfplotsaxispreparecoordinate
+  \ifpgfplotsaxisparsecoordinateok
+    \pgfplotsaxisupdatelimitsforcoordinate\pgfplots@current@point@x\pgfplots@current@point@y\pgfplots@current@point@z
+  \fi\endgroup}
+\def\qpp@hist@moments#1{%
+  \def\qpp@histitem{#1}%
+  \ifx\qpp@histitem\pgfplots@EOI\else
+    \pgfmathfloattosci@{#1}\expandafter\qpp@hist@moment\expandafter{\pgfmathresult}%
+    \expandafter\qpp@hist@moments
+  \fi}
+\let\qpp@hist@nativeend\pgfplotsplothandlersurveyend@hist@
+\def\pgfplotsplothandlersurveyend@hist@{%
+  \def\qpp@fitparams{}%
+  \if1\qpp@histactive
+    \ifx\qpp@fit\qpp@normal
+      \qpp@hist@momentreset
+      \pgfplotsapplistXlet\qpp@histlist=\pgfp@hist@@
+      \expandafter\qpp@hist@moments\qpp@histlist\pgfplots@EOI
+      \qpp@hist@parameters
+    \fi
+  \fi
+  \qpp@hist@nativeend
+  \if1\qpp@histactive
+    \def\qpp@histbins{}%
+    \ifx\qpp@annotate\qpp@stat@true
+      \pgfplotsarrayforeachungrouped{pgfp@hist}\as\qpp@binheight{%
+        % Compute the bin centre without changing the native array.
+        \pgfplotsplothandlerhistgetintervalstartfor\pgfplotsarrayforeachindex
+        \ifpgfplotsplothandlerhistogram@intervals
+          \let\qpp@binleft\pgfmathresult
+          \pgfmathfloatparsenumber{0.5}%
+          \let\qpp@half\pgfmathresult\pgfmathfloatmultiply@{\pgfplotsplothandlerhistogram@h}{\qpp@half}%
+          \let\qpp@offset\pgfmathresult\pgfmathfloatadd@{\qpp@binleft}{\qpp@offset}%
+        \fi
+        \pgfmathfloattosci@{\pgfmathresult}%
+        \edef\qpp@histbins{\qpp@histbins{\pgfmathresult}{\qpp@binheight}}%
+      }%
+    \fi
+    \ifx\qpp@fitparams\@empty\else
+      \pgfmathfloattosci@{\pgfplotsplothandlerhistogram@datamin}\let\qpp@histmin\pgfmathresult
+      \pgfmathfloattosci@{\pgfplotsplothandlerhistogram@datamax}\let\qpp@histmax\pgfmathresult
+      \pgfmathfloattosci@{\pgfplotsplothandlerhistogram@h}\let\qpp@histwidth\pgfmathresult
+      \edef\qpp@fitparams{\qpp@fitparams{\qpp@histmin}{\qpp@histmax}{\qpp@histwidth}{\ifpgfplotsplothandlerhistogram@density1\else0\fi}{\ifpgfplotsplothandlerhistogram@cumulative1\else0\fi}}%
+      \expandafter\qpp@hist@fitlimits\qpp@fitparams
+    \fi
+    \edef\qpp@histsave{\noexpand\pgfplotsplothandlersurveyaddoptions{%
+      /pgfplots/quickplots/hist bins={\qpp@histbins},/pgfplots/quickplots/hist fit parameters={\qpp@fitparams}}}%
+    \qpp@histsave
+  \fi}
+\def\qpp@hist@annloop#1{%
+  \def\qpp@histitem{#1}%
+  \ifx\qpp@histitem\pgfplots@EOI\else
+    \def\qpp@annx{#1}\expandafter\qpp@hist@annvalue
+  \fi}
+\def\qpp@hist@annvalue#1{%
+  \ifpgfplots@yislinear
+    \qpp@hist@annnode{#1}%
+  \else
+    \pgfmathfloatparsenumber{#1}\pgfmathfloatifflags{\pgfmathresult}{1}{\qpp@hist@annnode{#1}}{}%
+  \fi
+  \qpp@hist@annloop}
+\def\qpp@hist@annnode#1{%
+  \qpp@ann@enqueue{(axis cs:\qpp@annx,#1)}{south}{}{#1}}
+\def\qpp@hist@visualize{%
+  \begin{scope}[current plot style]%
+  \pgfkeysgetvalue{/pgfplots/quickplots/hist fit parameters}\qpp@fitparams
+  \pgfkeysgetvalue{/pgfplots/quickplots/hist bins}\qpp@histbins
+  \ifx\qpp@fitparams\@empty\else
+    \expandafter\qpp@hist@fitdraw\qpp@fitparams%
+  \fi
+  \ifx\qpp@histbins\@empty\else
+    \expandafter\qpp@hist@annloop\qpp@histbins\pgfplots@EOI
+  \fi
+  \end{scope}}
+
+% =====================================================================
+% 3. Input detection and option parsing
+% =====================================================================
+% Input mode is local to the plot's axis or surrounding TeX group.
+\pgfplotsset{
+  quickplots/input/.is choice,
+  quickplots/input/auto/.code={\def\qpp@input{auto}},
+  quickplots/input/coordinates/.code={\def\qpp@input{coordinates}},
+  quickplots/input/expression/.code={\def\qpp@input{expression}},
+  quickplots/input/table/.code={\def\qpp@input{table}},
+  quickplots/input/samples/.code={\def\qpp@input{samples}},
+  quickplots/input/parametric/.code={\def\qpp@input{parametric}},
+  quickplots/input/auto,
+  quickplots/type/line/.style={},
+}
+\def\qpp@auto{auto}
+\def\qpp@stat@histogram{histogram}
+\def\qpp@stat@box{box}
+
+% A cheap first-pair test: only the first parenthesized chunk is inspected.
+% Nonstandard coordinates (nested math, groups etc.) can be forced explicitly.
+% No expansion of the input is performed by the detector.
+\ExplSyntaxOn
+% Compile regular expressions once at library load, not once per plot.
+\regex_const:Nn \c__qpp_pair_regex { \A \s* \( [^(),]+ , [^(),]+ ( , [^(),]+ )? \Z }
+\regex_const:Nn \c__qpp_path_regex { \A [a-zA-Z0-9_./~\-:]+ (\ [a-zA-Z0-9_./~\-:]+)* \Z }
+\regex_const:Nn \c__qpp_suffix_regex { \.(csv|tsv|dat|txt|table|data) \Z }
+\regex_const:Nn \c__qpp_csv_regex { \.csv\Z }
+\regex_const:Nn \c__qpp_tsv_regex { \.tsv\Z }
+\cs_new_protected:Npn \__qpp_first_pair:w #1 ) #2 \q_stop
+  {
+    \regex_match:NnT \c__qpp_pair_regex {#1}
+      { \def\qpp@detected{coordinates} }
+  }
+\cs_new_protected:Npn \__qpp_paren:w ( #1 \q_stop
+  {
+    \tl_if_head_is_group:nTF {#1}
+      { \def\qpp@detected{parametric} }
+      { \__qpp_first_pair:w ( #1 ) \q_stop }
+  }
+\cs_new_protected:Npn \__qpp_detect_file:n #1
+  {
+    % Restrict file probing to plausible literal paths. Known data suffixes
+    % also classify missing files as tables, so PGFPlots reports the error.
+    \regex_match:NnT \c__qpp_path_regex {#1}
+      {
+        \regex_match:NnTF \c__qpp_suffix_regex {#1}
+          { \def\qpp@detected{table} }
+          { \file_if_exist:nT {#1} {\def\qpp@detected{table}} }
+      }
+  }
+\cs_new_protected:Npn \qpp@detect #1
+  {
+    \tl_if_head_is_space:nTF {#1}
+      { \exp_args:Ne \__qpp_detect:n { \tl_trim_spaces:n {#1} } }
+      { \__qpp_detect:n {#1} }
+  }
+\cs_new_protected:Npn \__qpp_detect:n #1
+  {
+    \let\qpp@detected\qpp@fallback
+    \tl_if_head_eq_charcode:nNTF {#1} (
+      { \__qpp_paren:w #1 \q_stop }
+      {
+        \tl_if_in:nnTF {#1} {\\}
+          { \def\qpp@detected{table} }
+          {
+            \tl_if_single_token:nTF {#1}
+              {
+                \tl_if_head_is_group:nF {#1}
+                  { \token_if_cs:NTF #1
+                      { \pgfplotstable@isloadedtable{#1}{\def\qpp@detected{table}}{} }
+                      { \str_if_in:nnF {xyz} {#1} {\__qpp_detect_file:n {#1}} } }
+              }
+              { \__qpp_detect_file:n {#1} }
+          }
+      }
+  }
+% Inline tables captured as macro arguments need explicit row separators.
+% CSV/TSV file suffixes set a default separator; user table keys come last.
+\cs_new_protected:Npn \qpp@tabledefaults #1
+  {
+    \def\qpp@tablekeys{}
+    \tl_if_in:nnTF {#1} {\\}
+      { \def\qpp@tablekeys{row~sep=\\} }
+      {
+        \regex_match:NnTF \c__qpp_csv_regex {#1}
+          {\def\qpp@tablekeys{col~sep=comma}}
+          {\regex_match:NnT \c__qpp_tsv_regex {#1}{\def\qpp@tablekeys{col~sep=tab}}}
+      }
+  }
+% Read only the quickplots keys needed before native option processing.
+% The full option list is still passed unchanged to PGFPlots.
+\cs_new_protected:Npn \__qpp_ignore_key:n #1 {}
+\clist_const:Nn \c__qpp_axis_only_clist {width,height,xlabel,ylabel,zlabel,title,
+  xmin,xmax,ymin,ymax,zmin,zmax,view,axis~lines,axis~x~line,axis~y~line,axis~z~line,
+  grid,xtick,ytick,ztick,xticklabels,yticklabels,zticklabels,legend~style,legend~pos,
+  group~style,colorbar,clip,clip~mode,cycle~list,cycle~list~name,ybar~stacked,xbar~stacked,
+  xmode,ymode,zmode,log~basis~x,log~basis~y,log~basis~z,log~base~x,log~base~y,log~base~z,
+  axis~lines*,axis~x~line*,axis~y~line*,axis~z~line*,axis~on~top,
+  quickplots/draft,quickplots/draft~width,quickplots/draft~height,quickplots/cache,quickplots/externalize,quickplots/external~directory,quickplots/cache~revision,quickplots/filename,quickplots/dependencies,quickplots/force~remake,quickplots/legend,quickplots/legend~location,quickplots/legend~fallback,quickplots/legend~clearance,quickplots/legend~candidates,quickplots/doumont~axes,quickplots/detached,quickplots/scale,quickplots/axis~preset,quickplots/axis~theme,quickplots/theme,quickplots/cycles}
+\cs_new_protected:Npn \__qpp_check_axis_key:n #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \regex_replace_once:nnN {\A /pgfplots/} {} \l_tmpa_tl
+    \exp_args:NNV \clist_if_in:NnT \c__qpp_axis_only_clist \l_tmpa_tl
+      {\PackageError{quickplots}{Axis-wide~option~`#1'~in~a~+~command}
+        {Move~this~option~to~the~enclosing~axis,~quickplots~or~nextgroupplot.}}
+  }
+\cs_new_protected:Npn \__qpp_check_axis_key:nn #1#2 {\__qpp_check_axis_key:n{#1}}
+\cs_new_protected:Npn \qpp@checkaxiskeys #1
+  {\keyval_parse:NNn \__qpp_check_axis_key:n \__qpp_check_axis_key:nn {#1}}
+\cs_new_protected:Npn \__qpp_series_input_key:nn #1#2
+  {
+    \str_case:nn {#1}
+      {
+        {boxstyle}{\qpp@boxstyle@validate{#2}}
+        {quickplots/boxstyle}{\qpp@boxstyle@validate{#2}}
+        {/pgfplots/quickplots/boxstyle}{\qpp@boxstyle@validate{#2}}
+        {quickplots/input}{\__qpp_set_series_input:n{#2}}
+        {/pgfplots/quickplots/input}{\__qpp_set_series_input:n{#2}}
+        {quickplots/contour~backend}{\__qpp_set_series_contour:n{#2}}
+        {/pgfplots/quickplots/contour~backend}{\__qpp_set_series_contour:n{#2}}
+      }
+  }
+\cs_new_protected:Npn \__qpp_set_series_contour:n #1
+  {
+    \str_case:nnF {#1}
+      {
+        {auto}{\ifdefined\directlua\def\qpp@selectedcontour{lua}\else\def\qpp@selectedcontour{gnuplot}\fi}
+        {lua}{\def\qpp@selectedcontour{lua}}
+        {gnuplot}{\def\qpp@selectedcontour{gnuplot}}
+        {prepared}{\def\qpp@selectedcontour{prepared}}
+      }
+      {\PackageError{quickplots}{Unknown~contour~backend~`#1'}{Use~auto,~lua,~gnuplot~or~prepared.}}
+  }
+\cs_new_protected:Npn \__qpp_set_series_input:n #1
+  {
+    \str_case:nnF {#1}
+      {
+        {auto}{\def\qpp@selectedinput{auto}}
+        {coordinates}{\def\qpp@selectedinput{coordinates}}
+        {expression}{\def\qpp@selectedinput{expression}}
+        {table}{\def\qpp@selectedinput{table}}
+        {samples}{\def\qpp@selectedinput{samples}}
+        {parametric}{\def\qpp@selectedinput{parametric}}
+      }
+      {\PackageError{quickplots}{Unknown~input~mode~`#1'}{Use~auto,~coordinates,~expression,~table,~samples~or~parametric.}}
+  }
+\cs_new_protected:Npn \qpp@seriesinput #1
+  {\keyval_parse:NNn \__qpp_ignore_key:n \__qpp_series_input_key:nn {#1}}
+\cs_new_protected:Npn \__qpp_env_theme_key:nn #1#2
+  {
+    \str_case:nn {#1}
+      {
+        {quickplots/theme}{\pgfplotsset{quickplots/theme={#2}}}
+        {/pgfplots/quickplots/theme}{\pgfplotsset{quickplots/theme={#2}}}
+        {quickplots/cycles}{\pgfplotsset{quickplots/cycles={#2}}}
+        {/pgfplots/quickplots/cycles}{\pgfplotsset{quickplots/cycles={#2}}}
+      }
+  }
+\cs_new_protected:Npn \qpp@envtheme #1
+  {\keyval_parse:NNn \__qpp_ignore_key:n \__qpp_env_theme_key:nn {#1}}
+% Split only at top-level commas, preserving braces and macro contents.
+\tl_new:N \l__qpp_group_keys_tl
+\tl_new:N \l__qpp_axis_keys_tl
+% Native scale keys must appear literally in the panel's axis options.
+% Keeping them in group/every plot would postpone them beyond the scale pass.
+\tl_new:N \l__qpp_scale_keys_tl
+\clist_const:Nn \c__qpp_scale_keys_clist {quickplots/scale,xmode,ymode,zmode}
+\regex_const:Nn \c__qpp_groupkey_regex {\A ( /pgfplots/ )? ( group/ | group\s+style\Z | trim\s+axis\s+group\s+(left|right)\Z )}
+\cs_new_protected:Npn \__qpp_group_key:nn #1#2
+  {
+    \regex_match:NnTF \c__qpp_groupkey_regex {#1}
+      {\tl_put_right:Nn \l__qpp_group_keys_tl {#2,}}
+      {
+        \str_case:nnF {#1}
+          {
+            {quickplots/theme}{}
+            {/pgfplots/quickplots/theme}{}
+            {quickplots/cycles}{}
+            {/pgfplots/quickplots/cycles}{}
+          }
+          {
+            \tl_set:Nn \l_tmpa_tl {#1}
+            \regex_replace_once:nnN {\A /pgfplots/} {} \l_tmpa_tl
+            \exp_args:NNV \clist_if_in:NnTF \c__qpp_scale_keys_clist \l_tmpa_tl
+              {\tl_put_right:Nn \l__qpp_scale_keys_tl {#2,}}
+              {\tl_put_right:Nn \l__qpp_axis_keys_tl {#2,}}
+          }
+      }
+  }
+\cs_new_protected:Npn \__qpp_group_key:n #1 {\__qpp_group_key:nn {#1}{#1}}
+\cs_new_protected:Npn \__qpp_group_value:nn #1#2 {\__qpp_group_key:nn {#1}{#1={#2}}}
+\cs_new_protected:Npn \qpp@splitgroupkeys #1
+  {
+    \tl_clear:N \l__qpp_group_keys_tl
+    \tl_clear:N \l__qpp_axis_keys_tl
+    \tl_clear:N \l__qpp_scale_keys_tl
+    \keyval_parse:NNn \__qpp_group_key:n \__qpp_group_value:nn {#1}
+    \cs_set_eq:NN \qpp@grouponly \l__qpp_group_keys_tl
+    \cs_set_eq:NN \qpp@groupcommon \l__qpp_axis_keys_tl
+    \cs_set_eq:NN \qpp@groupscales \l__qpp_scale_keys_tl
+  }
+\ExplSyntaxOff
+
+% =====================================================================
+% 4. Discrete series cycles and continuous field colour maps
+% =====================================================================
+% Native cycle lists for themed shared axes.
+\definecolor{quickplotsDoumontBlue}{HTML}{406B86}
+\definecolor{quickplotsDoumontGreen}{HTML}{597754}
+\definecolor{quickplotsBBCBlue}{HTML}{447E96}
+\definecolor{quickplotsBBCGold}{HTML}{B8832E}
+\definecolor{quickplotsInfoSand}{HTML}{9A886A}
+\definecolor{quickplotsInfoSlate}{HTML}{74828A}
+\definecolor{quickplotsTextbookBlue}{HTML}{243D73}
+\definecolor{quickplotsTextbookGreen}{HTML}{386B4D}
+\definecolor{quickplotsTextbookGold}{HTML}{996515}
+\definecolor{quickplotsClassicBlue}{HTML}{344B69}
+\definecolor{quickplotsClassicGreen}{HTML}{56694B}
+\definecolor{quickplotsClassicGold}{HTML}{96794F}
+\pgfplotscreateplotcyclelist{quickplots-doumont}{
+  {color=quickplotsOrange},{color=quickplotsGray},{color=quickplotsDoumontBlue},
+  {color=quickplotsDoumontGreen},{color=black}}
+\pgfplotscreateplotcyclelist{quickplots-bbc}{
+  {color=quickplotsBBCRed},{color=quickplotsBBCText},{color=quickplotsBBCBlue},
+  {color=quickplotsBBCGold},{color=quickplotsGray}}
+\pgfplotscreateplotcyclelist{quickplots-infographic}{
+  {color=quickplotsInfoCharcoal},{color=quickplotsInfoTeal},{color=quickplotsInfoCoral},
+  {color=quickplotsInfoSand},{color=quickplotsInfoSlate}}
+\pgfplotscreateplotcyclelist{quickplots-textbook}{
+  {color=quickplotsMaroon},{color=quickplotsGray},{color=quickplotsTextbookGreen},
+  {color=quickplotsTextbookGold},{color=quickplotsClassicInk}}
+\pgfplotscreateplotcyclelist{quickplots-classicthesis}{
+  {quickplots/classicthesis accent},{color=quickplotsClassicBlue},{color=quickplotsClassicGreen},
+  {color=quickplotsClassicGold},{color=quickplotsGray}}
+
+\pgfplotscreateplotcyclelist{quickplots-dmol}{
+  {color=quickplotsDMOLCharcoal},{color=quickplotsDMOLEmerald},{color=quickplotsDMOLLavender},
+  {color=quickplotsDMOLCoral},{color=quickplotsDMOLAmber}}
+\pgfplotscreateplotcyclelist{quickplots-monai}{
+  {color=quickplotsMONAITeal},{color=quickplotsMONAIIndigo},{color=quickplotsMONAIAmber},
+  {color=quickplotsMONAIRose},{color=quickplotsMONAISlate}}
+\def\qpp@cycleactive{0}
+\def\qpp@cyclepolicy{auto}
+\def\qpp@plain{plain}
+\pgfplotsset{
+  quickplots/cycle/plain/.style={},
+  quickplots/cycles/.is choice,
+  quickplots/cycles/auto/.code={\def\qpp@cyclepolicy{auto}},
+  quickplots/cycles/off/.code={\def\qpp@cyclepolicy{off}\def\qpp@cycleactive{0}},
+  quickplots/cycles/native/.code={\def\qpp@cyclepolicy{native}\def\qpp@cycleactive{1}},
+  quickplots/install cycle/.code={\ifx\qpp@cyclepolicy\qpp@auto\pgfkeysalso{quickplots/cycle/\qpp@theme}\fi},
+  quickplots/cycles/.default=auto,
+  quickplots/cycle active/.code={\def\qpp@cycleactive{1}},
+}
+\def\qpp@registercycle#1{%
+  \pgfplotsset{quickplots/cycle/#1/.style={%
+    cycle list name=quickplots-#1,
+    bar cycle list/.style={cycle list name=quickplots-#1},
+    quickplots/cycle active}}%
+}
+\qpp@registercycle{doumont}
+\qpp@registercycle{bbc}
+\qpp@registercycle{infographic}
+\qpp@registercycle{textbook}
+\qpp@registercycle{classicthesis}
+\qpp@registercycle{dmol}
+\qpp@registercycle{monai}
+% In ordinary axes, select just the quickplots series colour without
+% changing native addplot's axis-wide cycle list.
+\def\qpp@rawcycle{%
+  \begingroup
+    \pgfplotsset{cycle list name=quickplots-\qpp@theme}%
+    \pgfplots@getautoplotspec into\qpp@rawstyle
+    \pgfmath@smuggleone\qpp@rawstyle
+  \endgroup
+}
+\def\qpp@off{off}
+% Shared-series styling leaves colour to the active native cycle.
+% Standalone plots keep the original type-specific styles.
+\pgfplotsset{
+  quickplots/cycled line/dmol/.style={line width=1.1pt,mark=none},
+  quickplots/cycled line/monai/.style={line width=1.2pt,line join=round,line cap=round,mark=none},
+  quickplots/cycled fill/dmol/.style={quickplots/fill/dmol},
+  quickplots/cycled fill/monai/.style={quickplots/fill/monai},
+  quickplots/cycled point/dmol/.style={quickplots/point/dmol},
+  quickplots/cycled point/monai/.style={quickplots/point/monai},
+  quickplots/cycled line/doumont/.style={line width=1pt,mark=none},
+  quickplots/cycled line/bbc/.style={line width=1.1pt,mark=none},
+  quickplots/cycled line/infographic/.style={line width=.95pt,line join=round,
+    mark=*,mark size=2pt,mark options={solid,fill=quickplotsInfoBackground,line width=.8pt}},
+  quickplots/cycled line/textbook/.style={ultra thick,mark=none},
+  quickplots/cycled line/classicthesis/.style={line width=.85pt,mark=none},
+  quickplots/cycled fill/doumont/.style={fill,line width=.4pt},
+  quickplots/cycled fill/bbc/.style={fill,line width=.4pt},
+  quickplots/cycled fill/infographic/.style={fill,line width=.4pt},
+  quickplots/cycled fill/textbook/.style={fill,fill opacity=.30,line width=.8pt},
+  quickplots/cycled fill/classicthesis/.style={fill,fill opacity=.22,line width=.6pt},
+  quickplots/cycled point/doumont/.style={quickplots/point/doumont},
+  quickplots/cycled point/bbc/.style={quickplots/point/bbc},
+  quickplots/cycled point/infographic/.style={mark options={solid,fill=quickplotsInfoBackground,line width=.8pt}},
+  quickplots/cycled point/textbook/.style={quickplots/point/textbook},
+  quickplots/cycled point/classicthesis/.style={quickplots/point/classicthesis},
+}
+\def\qpp@registercycledtypes#1{%
+  \pgfplotsset{
+    quickplots/cycled type/bar/#1/.style={quickplots/cycled fill/#1},
+    quickplots/cycled type/histogram/#1/.style={quickplots/cycled fill/#1},
+    quickplots/cycled type/scatter/#1/.style={quickplots/cycled point/#1},
+    quickplots/cycled type/scatterthree/#1/.style={quickplots/cycled point/#1},
+    quickplots/cycled type/comb/#1/.style={quickplots/cycled point/#1},
+    quickplots/cycled type/stem/#1/.style={quickplots/cycled point/#1},
+    quickplots/cycled type/box/#1/.style={quickplots/cycled point/#1,line width=.8pt,
+      boxplot/every box/.append style={fill,fill opacity=.16}},
+  }%
+}
+\qpp@registercycledtypes{doumont}
+\qpp@registercycledtypes{bbc}
+\qpp@registercycledtypes{infographic}
+\qpp@registercycledtypes{textbook}
+\qpp@registercycledtypes{classicthesis}
+\qpp@registercycledtypes{dmol}
+\qpp@registercycledtypes{monai}
+\pgfplotsset{
+  quickplots/cycled type/histogram/dmol/.style={quickplots/cycled fill/dmol,fill opacity=.42},
+  quickplots/cycled type/histogram/monai/.style={quickplots/cycled fill/monai,fill opacity=.45},
+  quickplots/cycled type/area/dmol/.style={fill opacity=.25},
+  quickplots/cycled type/area/monai/.style={fill opacity=.20},
+}
+
+% Independent decoration cycles. Series colours still use the native
+% themed five-colour lists. Explicit per-plot mark/dash options take priority.
+\def\qpp@markcycle{*,square*,triangle*,diamond*,x}
+\def\qpp@dashcycle{solid,dashed,dotted,dashdotted}
+\def\qpp@markpolicy{auto}\def\qpp@dashpolicy{false}
+\pgfplotsset{
+  quickplots/cycle colors/.is choice,
+  quickplots/cycle colors/true/.style={quickplots/cycles=auto},
+  quickplots/cycle colors/false/.style={quickplots/cycles=off},
+  quickplots/cycle markers/.is choice,
+  quickplots/cycle markers/auto/.code={\def\qpp@markpolicy{auto}},
+  quickplots/cycle markers/true/.code={\def\qpp@markpolicy{true}},
+  quickplots/cycle markers/false/.code={\def\qpp@markpolicy{false}},
+  quickplots/cycle markers/.default=true,
+  quickplots/cycle lines/.is choice,
+  quickplots/cycle lines/true/.code={\def\qpp@dashpolicy{true}},
+  quickplots/cycle lines/false/.code={\def\qpp@dashpolicy{false}},
+  quickplots/cycle lines/.default=true,
+  quickplots/marker cycle/.store in=\qpp@markcycle,
+  quickplots/line cycle/.store in=\qpp@dashcycle,
+}
+\ExplSyntaxOn
+\clist_new:N \l__qpp_decoration_clist
+\tl_new:N \l__qpp_effective_marker_tl
+\int_new:N \l__qpp_decoration_index_int
+\cs_new_protected:Npn \qpp@decorations #1 {
+  \tl_set:Nx \l__qpp_effective_marker_tl {\qpp@markpolicy}
+  \str_if_eq:VnT \l__qpp_effective_marker_tl {auto} {
+    \str_case:nnF {#1} {
+      {scatter}{\tl_set:Nn\l__qpp_effective_marker_tl{true}}
+      {comb}{\tl_set:Nn\l__qpp_effective_marker_tl{true}}
+      {stem}{\tl_set:Nn\l__qpp_effective_marker_tl{true}}
+    } {\tl_set:Nn\l__qpp_effective_marker_tl{false}}
+  }
+  \int_set:Nn \l_tmpa_int {\int_max:nn{1}{\pgfplots@numplots}}
+  \str_if_eq:VnT \l__qpp_effective_marker_tl {true} {
+    \clist_set:Nx \l__qpp_decoration_clist {\qpp@markcycle}
+    \int_set:Nn \l_tmpb_int {\clist_count:N\l__qpp_decoration_clist}
+    \int_set:Nn \l__qpp_decoration_index_int {1+\int_mod:nn {\l_tmpa_int-1}{\l_tmpb_int}}
+    \exp_args:Ne \pgfkeysalso {mark=\clist_item:Nn \l__qpp_decoration_clist {\int_use:N\l__qpp_decoration_index_int}}
+  }
+  \str_if_eq:eeT {\qpp@dashpolicy} {true} {
+    \clist_set:Nx \l__qpp_decoration_clist {\qpp@dashcycle}
+    \int_set:Nn \l_tmpb_int {\clist_count:N\l__qpp_decoration_clist}
+    \int_set:Nn \l__qpp_decoration_index_int {1+\int_mod:nn {\l_tmpa_int-1}{\l_tmpb_int}}
+    \exp_args:Ne \pgfkeysalso {\clist_item:Nn \l__qpp_decoration_clist {\int_use:N\l__qpp_decoration_index_int}}
+  }
+}
+\ExplSyntaxOff
+\pgfplotsset{quickplots/apply decorations/.code={\qpp@decorations{#1}}}
+% Colormaps are separate from discrete series palettes. Apply only to
+% scalar-field plots; native user colormap overrides remain possible.
+\pgfkeysgetvalue{/pgfplots/colormap name}\qpp@savedcolormap
+\pgfplotsset{
+  colormap={quickplots-dmol}{rgb255=(255,255,255) rgb255=(0,0,0)},
+  colormap={quickplots-monai}{rgb255=(230,243,247) rgb255=(139,207,201) rgb255=(0,158,147) rgb255=(5,120,158) rgb255=(62,92,173)},
+  quickplots/field/dmol/.style={colormap name=quickplots-dmol},
+  quickplots/field/monai/.style={colormap name=quickplots-monai},
+  colormap={quickplots-doumont}{rgb255=(250,247,239) rgb255=(230,162,69) rgb255=(137,72,10)},
+  colormap={quickplots-bbc}{rgb255=(250,244,243) rgb255=(215,57,51) rgb255=(115,22,25)},
+  colormap={quickplots-infographic}{rgb255=(5,86,95) rgb255=(238,236,232) rgb255=(230,132,115)},
+  colormap={quickplots-textbook}{rgb255=(36,61,115) rgb255=(247,243,235) rgb255=(166,25,46)},
+  colormap={quickplots-classicthesis}{rgb255=(52,75,105) rgb255=(248,245,236) rgb255=(130,32,49)},
+  quickplots/field/plain/.style={},
+  quickplots/field/doumont/.style={colormap name=quickplots-doumont},
+  quickplots/field/bbc/.style={colormap name=quickplots-bbc},
+  quickplots/field/infographic/.style={colormap name=quickplots-infographic},
+  quickplots/field/textbook/.style={colormap name=quickplots-textbook},
+  quickplots/field/classicthesis/.style={colormap name=quickplots-classicthesis},
+}
+\pgfkeyslet{/pgfplots/colormap name}\qpp@savedcolormap
+% =====================================================================
+% 5. Three-dimensional handlers and axis presets
+% =====================================================================
+% Native contour backends. LuaTeX computes contour lines internally;
+% pdfTeX needs gnuplot with shell escape, or precomputed contour data.
+\pgfplotsset{
+  quickplots/contour backend/.is choice,
+  quickplots/contour backend/auto/.code={\ifdefined\directlua
+      \def\qpp@contourbackend{lua}\else\def\qpp@contourbackend{gnuplot}\fi},
+  quickplots/contour backend/lua/.code={\def\qpp@contourbackend{lua}},
+  quickplots/contour backend/gnuplot/.code={\def\qpp@contourbackend{gnuplot}},
+  quickplots/contour backend/prepared/.code={\def\qpp@contourbackend{prepared}},
+  quickplots/contour backend=auto,
+  quickplots/contour handler/lua/.style={contour lua={number=10}},
+  quickplots/contour handler/gnuplot/.style={contour gnuplot={number=10}},
+  quickplots/contour handler/prepared/.style={contour prepared},
+  quickplots/type/linethree/.style={/tikz/sharp plot,samples y=0},
+  quickplots/type/scatterthree/.style={/tikz/sharp plot,only marks,mark=*,mark size=2pt},
+  quickplots/type/mesh/.style={mesh,mark=none},
+  quickplots/type/surface/.style={surf,shader=flat,mark=none},
+  quickplots/type/contour/.style={mark=none},
+  quickplots/type/filledcontour/.style={contour filled={number=10},mark=none},
+  quickplots/axis type/3d/.style={axis lines=box,view={45}{30},samples=25,samples y=25},
+  % Textbook perspective plots follow the requested centred-axis example.
+  % Preserve the usual domain and sampling density; tick=data would create
+  % too many labels on typical 25-by-25 surfaces. Users can opt in to it.
+  % A logarithmic coordinate instead uses a boxed axis, avoiding zero.
+  quickplots/axis type/3d/textbook/.code={%
+    \ifpgfplots@xislinear
+      \ifpgfplots@yislinear
+        \ifpgfplots@zislinear
+          \pgfkeysalso{axis lines=center,axis on top,grid=none,ztick=\empty,view={25}{30}}%
+        \else
+          \pgfkeysalso{axis lines=box,axis on top,grid=none}%
+        \fi
+      \else
+        \pgfkeysalso{axis lines=box,axis on top,grid=none}%
+      \fi
+    \else
+      \pgfkeysalso{axis lines=box,axis on top,grid=none}%
+    \fi
+  },
+  % Contours are maps, not perspective drawings. Keep their plot frame.
+  quickplots/axis type/contour/textbook/.style={axis lines=box,ztick=\empty},
+  quickplots/axis type/filledcontour/textbook/.style={axis lines=box,ztick=\empty},
+  % Doumont: one spine per coordinate, shifted outward from the plot.
+  quickplots/axis type/3d/doumont/.style={axis x line*=bottom,axis y line*=left,axis z line*=left},
+  quickplots/axis type/3d/dmol/.style={axis lines=box,grid=none,axis line style={draw=quickplotsDMOLInk,line width=.6pt}},
+  quickplots/axis type/3d/monai/.style={axis lines=box,axis line style={draw=quickplotsMONAIAxis,line width=.45pt},grid=major,major grid style={draw=quickplotsMONAIGrid,line width=.4pt}},
+  quickplots/axis type/contour/monai/.style={axis x line*=bottom,axis y line*=left,grid=none,ymajorgrids=true},
+  quickplots/axis type/filledcontour/monai/.style={axis x line*=bottom,axis y line*=left,grid=none,ymajorgrids=true},
+  quickplots/axis type/3d/bbc/.style={axis line style={draw=quickplotsBBCText,line width=.35pt}},
+  quickplots/axis type/3d/infographic/.style={axis line style={draw=quickplotsInfoCharcoal,line width=.35pt}},
+  quickplots/axis type/linethree/.style={quickplots/axis preset=3d,samples y=0},
+  quickplots/axis type/scatterthree/.style={quickplots/axis preset=3d},
+  quickplots/axis type/mesh/.style={quickplots/axis preset=3d},
+  quickplots/axis type/surface/.style={quickplots/axis preset=3d},
+  quickplots/axis type/contour/.style={quickplots/axis preset=3d,view={0}{90},quickplots/axis type/contour/\qpp@theme/.try},
+  quickplots/axis type/filledcontour/.style={quickplots/axis preset=3d,view={0}{90},colorbar,quickplots/axis type/filledcontour/\qpp@theme/.try},
+  % Axis presets apply while PGFPlots initializes the axis, not retroactively.
+  quickplots/axis preset/.is choice,
+  quickplots/axis preset/3d/.style={quickplots/axis type/3d,quickplots/axis type/3d/\qpp@theme/.try,quickplots/field/\qpp@theme},
+  quickplots/axis preset/line3/.style={quickplots/axis type/linethree},
+  quickplots/axis preset/scatter3/.style={quickplots/axis type/scatterthree},
+  quickplots/axis preset/mesh/.style={quickplots/axis type/mesh},
+  quickplots/axis preset/surface/.style={quickplots/axis type/surface},
+  quickplots/axis preset/contour/.style={quickplots/axis type/contour},
+  quickplots/axis preset/filledcontour/.style={quickplots/axis type/filledcontour},
+  quickplots/axis preset/bar/.style={quickplots/axis type/bar},
+  quickplots/axis preset/histogram/.style={quickplots/axis type/histogram,quickplots/axis type/histogram/\qpp@theme/.try},
+  quickplots/axis preset/box/.style={boxplot/draw direction=y},
+  quickplots/axis preset/area/.style={quickplots/axis type/area},
+  quickplots/axis theme/.style={quickplots/theme=#1,quickplots/axis/current},
+}
+\def\qpp@registerthree#1{%
+  \pgfplotsset{quickplots/type/scatterthree/#1/.style={quickplots/point/#1}}%
+}
+\qpp@registerthree{doumont}
+\qpp@registerthree{bbc}
+\qpp@registerthree{infographic}
+\qpp@registerthree{textbook}
+\qpp@registerthree{classicthesis}
+\qpp@registerthree{dmol}
+\qpp@registerthree{monai}
+% Native addplot3 shares every other renderer and all input modes.
+\def\qpp@dimension@linethree{3}
+\def\qpp@dimension@scatterthree{3}
+\def\qpp@dimension@mesh{3}
+\def\qpp@dimension@surface{3}
+\def\qpp@dimension@contour{3}
+\def\qpp@dimension@filledcontour{3}
+
+% =====================================================================
+% 6. Axis containers and composition
+% =====================================================================
+% Axis and group environments only apply the selected axis theme. Native
+% axis options, including the groupplot layout keys, remain available.
+\pgfplotsset{
+  quickplots/axis/current/.style={/pgfplots/quickplots/axis/\qpp@theme,
+    /pgfplots/quickplots/install cycle,boxplot/draw direction=y,quickplots/legend defaults},
+  % Local plot handlers for composable series. Axis-wide settings (limits,
+  % stacking, interval ticks etc.) belong on the containing axis.
+  quickplots/series type/line/.style={/tikz/sharp plot},
+  % Respect a native bar handler already configured on the axis, including
+  % its horizontal orientation, stacking, cycle fills, and interval shifts.
+  quickplots/series type/bar/.code={%
+    \ifx\tikz@plot@handler\pgfplothandlerybar\else
+      \ifx\tikz@plot@handler\pgfplothandlerxbar\else
+        \pgfkeysalso{/tikz/ybar,bar shift auto,fill,ybar legend}%
+      \fi
+    \fi
+  },
+  quickplots/series type/histogram/.code={%
+    \ifx\tikz@plot@handler\pgfplothandlerybarinterval\else
+      \pgfkeysalso{/tikz/ybar interval,fill,ybar interval legend}%
+    \fi
+  },
+  quickplots/series type/box/.style={},
+  quickplots/series type/scatter/.style={/tikz/sharp plot},
+  quickplots/series type/area/.style={/tikz/sharp plot},
+}
+\NewDocumentEnvironment{quickplots}{O{} +b}{%
+  \qpp@envtheme{#1}%
+  \qpp@picture{#1}{\begin{axis}[quickplots/default scale,quickplots/axis/current,#1]#2\end{axis}}%
+}{}
+% Groupplot creates one native axis at a time. Select the panel theme after
+% closing its predecessor, before PGFPlots processes the next axis keys.
+\def\qpp@groupcreate#1{%
+  \begingroup
+    \qpp@envtheme{#1}%
+    \edef\qpp@next{\endgroup
+      \def\noexpand\qpp@paneltheme{\qpp@theme}%
+      \def\noexpand\qpp@panelcycles{\qpp@cyclepolicy}}%
+  \qpp@next
+  % Expand only the stored option-list container, not user macros. Common
+  % scale keys precede panel keys so later explicit native keys can win.
+  \edef\qpp@next{\noexpand\qpp@nativegroupcreate{quickplots/default scale,
+    \unexpanded\expandafter{\qpp@groupscales},\unexpanded{#1}}}%
+  \qpp@next
+}
+\def\qpp@begingroupplot#1{\begin{groupplot}[#1]}
+\NewDocumentEnvironment{quickgroups}{O{} +b}{%
+  \qpp@envtheme{#1}%
+  \def\qpp@draftkind{group}%
+  \qpp@splitgroupkeys{#1}%
+  \qpp@picture{#1}{%
+  \expandafter\qpp@begingroupplot\expandafter{\qpp@grouponly}%
+  \edef\qpp@groupstyle{\noexpand\pgfplotsset{group/every plot/.prefix style={%
+    quickplots/theme/.expand once=\noexpand\qpp@paneltheme,
+    quickplots/cycles/.expand once=\noexpand\qpp@panelcycles,
+    quickplots/axis/current,\unexpanded\expandafter{\qpp@groupcommon}}}}%
+  \qpp@groupstyle
+  \let\qpp@nativegroupcreate\pgfplots@group@environment@create
+  \let\pgfplots@group@environment@create\qpp@groupcreate
+  #2\end{groupplot}}%
+}{}
+
+% =====================================================================
+% 6b. Optional external PDF cache (native TikZ external library)
+% =====================================================================
+% The entire picture is supplied as literal tokens to the external collector.
+% Only quickplots-owned pictures are named automatically. Native TikZ pictures
+% remain inline unless the user explicitly names them. No subprocesses when off.
+\def\qpp@cachemode{off}\def\qpp@cacheoff{off}\def\qpp@cacheauto{auto}\def\qpp@cachemanual{manual}
+\def\qpp@cachedir{figures/}\def\qpp@cacherevision{}\def\qpp@cachename{}\def\qpp@cachedeps{}
+\def\qpp@cacheforce{false}\def\qpp@cachetrue{true}
+\newcount\qpp@cachecounter
+\newif\ifqpp@cacheinitialized
+\def\qpp@setcache#1{%
+  \ifqpp@cacheinitialized
+    \PackageError{quickplots}{Cache mode must be selected in the preamble}{Set quickplots/cache before begin document.}%
+  \else
+  \def\qpp@cachemode{#1}%
+  \ifx\qpp@cachemode\qpp@cacheoff\else\usetikzlibrary{external}\fi\fi}
+\pgfplotsset{
+  quickplots/cache/.is choice,
+  quickplots/cache/off/.code={\qpp@setcache{off}},
+  quickplots/cache/auto/.code={\qpp@setcache{auto}},
+  quickplots/cache/manual/.code={\qpp@setcache{manual}},
+  quickplots/externalize/.is choice,
+  quickplots/externalize/true/.style={quickplots/cache=auto},
+  quickplots/externalize/false/.style={quickplots/cache=off},
+  quickplots/external directory/.store in=\qpp@cachedir,
+  quickplots/cache revision/.store in=\qpp@cacherevision,
+  quickplots/filename/.store in=\qpp@cachename,
+  quickplots/dependencies/.store in=\qpp@cachedeps,
+  quickplots/force remake/.is choice,
+  quickplots/force remake/true/.code={\def\qpp@cacheforce{true}},
+  quickplots/force remake/false/.code={\def\qpp@cacheforce{false}},
+  quickplots/force remake/.default=true,
+}
+% Activate once, after preamble options have been read. TikZ selects the
+% child compiler from the active driver; list-and-make needs no shell escape.
+\AddToHook{begindocument/before}{%
+  \qpp@cacheinitializedtrue
+  \ifx\qpp@cachemode\qpp@cacheoff\else
+    \ifx\qpp@cachemode\qpp@cachemanual
+      \tikzexternalize[only named,mode=list and make,prefix=\qpp@cachedir]%
+    \else
+      \tikzexternalize[only named,mode=convert with system call,prefix=\qpp@cachedir]%
+    \fi
+  \fi}
+\ExplSyntaxOn
+\tl_new:N \l__qpp_cache_hash_tl
+\seq_new:N \l__qpp_cache_files_seq
+\prop_new:N \g__qpp_cache_names_prop
+\cs_new_protected:Npn \__qpp_cache_key:nn #1#2 {
+  \str_case:nn {#1} {
+    {quickplots/filename}{\def\qpp@cachename{#2}}
+    {quickplots/dependencies}{\def\qpp@cachedeps{#2}}
+    {quickplots/force~remake}{\def\qpp@cacheforce{#2}}
+  }
+}
+\cs_new_protected:Npn \__qpp_cache_bare:n #1 {
+  \str_if_eq:nnT {#1}{quickplots/force~remake}{\def\qpp@cacheforce{true}}
+}
+\cs_new_protected:Npn \__qpp_cache_hash_file:n #1 {
+  \file_if_exist:nTF {#1}
+    {\tl_put_right:Nx \l__qpp_cache_hash_tl { |\file_mdfive_hash:n {#1}}}
+    {\tl_put_right:Nn \l__qpp_cache_hash_tl {|missing:#1}}
+}
+% Scan literal braced file arguments (including table names in shared/group
+% bodies). Macro-derived names and extensionless names should be declared
+% explicitly using dependencies. Never expand arbitrary plot expressions.
+\cs_new_protected:Npn \qpp@cacheprepare #1#2 {
+  \keyval_parse:NNn \__qpp_cache_bare:n \__qpp_cache_key:nn {#1}
+  \global\advance\qpp@cachecounter\@ne
+  \ifx\qpp@cachename\@empty
+    \edef\qpp@cachename{\tikzexternal@realjob-quickplot-\the\qpp@cachecounter}
+  \fi
+  \prop_if_in:NVTF \g__qpp_cache_names_prop \qpp@cachename
+    {\PackageError{quickplots}{Duplicate~cache~filename~\qpp@cachename}{Choose~a~unique~filename~for~each~picture.}}
+    {\prop_gput:NVn \g__qpp_cache_names_prop \qpp@cachename {used}}
+  \exp_args:NV \tikzsetnextfilename \qpp@cachename
+  \ifx\qpp@cacheforce\qpp@cachetrue\tikzset{external/force~remake}\fi
+  \pgfkeysgetvalue{/pgfplots/quickplots/default~scale/.@cmd}\qpp@cache_scale
+  \tl_set:Nx \l__qpp_cache_hash_tl {v0.21.4|\c_sys_engine_str|\qpp@input|\qpp@contourbackend|\token_to_meaning:N\qpp@cache_scale|\tl_to_str:n{#1}|\qpp@theme|\qpp@doumontmode|\qpp@boxstyle|\qpp@cyclepolicy|\qpp@legendmode|\qpp@legendlocation|\qpp@legendfallback|\qpp@legendclearance|\qpp@legendcandidates|\qpp@cacherevision|\qpp@errmode|\qpp@uncmode|\token_to_meaning:N\qpp@xfixedspec|\token_to_meaning:N\qpp@yfixedspec|\qpp@bandopacity|\qpp@annotate|\qpp@fit|\token_to_meaning:N\qpp@annotationstyle|\qpp@annotationprecision|\qpp@annotatemean|\ifpgfplotsplothandlerhistogram@density1\else0\fi|\ifpgfplotsplothandlerhistogram@cumulative1\else0\fi|\the\linewidth|\the\textwidth|\f@size}
+  \__qpp_cache_hash_file:n {tikzlibrarypgfplots.quickplots.code.tex}
+  \clist_map_inline:Vn \qpp@cachedeps {\__qpp_cache_hash_file:n {##1}}
+  % Regex matching token lists with brace groups is engine-dependent; use
+  % a detokenized copy below, stripping the matched outer braces.
+  \tl_set:Nx \l_tmpa_tl {\tl_to_str:n{#2}}
+  \regex_extract_all:nVN {\{[a-zA-Z0-9_./:+\-\x20]+\.(?:csv|dat|tsv|txt|table)\}} \l_tmpa_tl \l__qpp_cache_files_seq
+  \seq_remove_duplicates:N \l__qpp_cache_files_seq
+  \seq_map_inline:Nn \l__qpp_cache_files_seq {
+    \tl_set:Nn \l_tmpb_tl {##1}
+    \regex_replace_once:nnN {\A\{}{}\l_tmpb_tl
+    \regex_replace_once:nnN {\}\Z}{}\l_tmpb_tl
+    \exp_args:NV \__qpp_cache_hash_file:n \l_tmpb_tl
+  }
+  \edef\qpp@cachehash{\exp_args:NV \str_mdfive_hash:n \l__qpp_cache_hash_tl}
+}
+\cs_if_exist:NF \clist_map_inline:Vn {\cs_generate_variant:Nn \clist_map_inline:nn {Vn}}
+\cs_generate_variant:Nn \regex_extract_all:nnN {nVN}
+\ExplSyntaxOff
+\def\qpp@cachemarker#1{}% literal hash participates in TikZ's native MD5 check
+\long\def\qpp@cachedpicture#1#2{\begin{tikzpicture}\qpp@cachemarker{#1}#2\end{tikzpicture}}
+
+% =====================================================================
+% 6c. Draft placeholders: no picture, data read, or cache access
+% =====================================================================
+% Draft is orthogonal to the cache policy. It is evaluated before the
+% picture is passed to TikZ. Local options shadow the preamble default.
+\def\qpp@draftmode{false}\def\qpp@drafttrue{true}
+\def\qpp@draftkind{single}\def\qpp@draftgroup{group}
+\def\qpp@draftwidth{}\def\qpp@draftheight{}
+\pgfplotsset{
+  quickplots/draft/.is choice,
+  quickplots/draft/true/.code={\def\qpp@draftmode{true}},
+  quickplots/draft/false/.code={\def\qpp@draftmode{false}},
+  quickplots/draft/.default=true,
+  quickplots/draft width/.store in=\qpp@draftwidth,
+  quickplots/draft height/.store in=\qpp@draftheight,
+}
+% Read just the keys needed for the placeholder; the user's plot body
+% is never expanded. Group dimensions are nominal (uniform panel sizes).
+\ExplSyntaxOn
+\cs_new_protected:Npn \__qpp_draft_bare:n #1 {
+  \str_case:nn {#1} {
+    {quickplots/draft}{\def\qpp@draftmode{true}}
+    {/pgfplots/quickplots/draft}{\def\qpp@draftmode{true}}
+  }
+}
+\cs_new_protected:Npn \__qpp_draft_value:nn #1#2 {
+  \tl_set:Nn \l_tmpa_tl {#1}
+  \regex_replace_once:nnN {\A /pgfplots/} {} \l_tmpa_tl
+  \str_case:Vn \l_tmpa_tl {
+    {quickplots/draft}{\pgfplotsset{quickplots/draft={#2}}}
+    {quickplots/draft~width}{\def\qpp@draftwidth{#2}}
+    {quickplots/draft~height}{\def\qpp@draftheight{#2}}
+    {width}{\def\qpp@draftw{#2}}
+    {height}{\def\qpp@drafth{#2}}
+    {quickplots/filename}{\def\qpp@cachename{#2}}
+    {group~style}{\keyval_parse:NNn \__qpp_ignore_key:n \__qpp_draft_group_value:nn {#2}}
+    {group/group~size}{\__qpp_draft_size:n {#2}}
+    {group/horizontal~sep}{\def\qpp@draftxsep{#2}}
+    {group/vertical~sep}{\def\qpp@draftysep{#2}}
+  }
+}
+\seq_new:N \l__qpp_draft_size_seq
+\cs_new_protected:Npn \__qpp_draft_size:n #1 {
+  \regex_extract_once:nnNT {\A\s*(\d+)\s+by\s+(\d+)\s*\Z}{#1}\l__qpp_draft_size_seq {
+    \edef\qpp@draftcols{\seq_item:Nn \l__qpp_draft_size_seq {2}}
+    \edef\qpp@draftrows{\seq_item:Nn \l__qpp_draft_size_seq {3}}
+  }
+}
+\cs_new_protected:Npn \__qpp_draft_group_value:nn #1#2 {
+  \str_case:nn {#1} {
+    {group~size}{\__qpp_draft_size:n {#2}}
+    {horizontal~sep}{\def\qpp@draftxsep{#2}}
+    {vertical~sep}{\def\qpp@draftysep{#2}}
+  }
+}
+\cs_new_protected:Npn \qpp@draftkeys #1 {
+  \keyval_parse:NNn \__qpp_draft_bare:n \__qpp_draft_value:nn {#1}
+}
+\ExplSyntaxOff
+\newdimen\qpp@draftwd \newdimen\qpp@draftht
+\def\qpp@draftsetup{%
+  \pgfkeysgetvalue{/pgfplots/width}\qpp@draftw
+  \pgfkeysgetvalue{/pgfplots/height}\qpp@drafth
+  % Only theme dimensions are needed; never apply axis styles here.
+  \csname qpp@draftsize@\qpp@theme\endcsname
+  \def\qpp@draftcols{1}\def\qpp@draftrows{1}%
+  \def\qpp@draftxsep{1cm}\def\qpp@draftysep{1cm}%
+}
+\def\qpp@draftsize@textbook{\def\qpp@draftw{12cm}\def\qpp@drafth{6cm}}
+\let\qpp@draftsize@maroon\qpp@draftsize@textbook
+\def\qpp@draftsize@classicthesis{\def\qpp@draftw{.94\linewidth}\def\qpp@drafth{.53\linewidth}}
+\def\qpp@draftsize@dmol{\def\qpp@draftw{8cm}\def\qpp@drafth{6.15385cm}}
+\def\qpp@draftsize@monai{\def\qpp@draftw{8cm}\def\qpp@drafth{5cm}}
+\def\qpp@draftbox{%
+  % Keep automatic cache numbering stable even when a picture is skipped.
+  % No filename reservation, dependency hashing or external process occurs.
+  \ifx\qpp@cachemode\qpp@cacheoff\else\global\advance\qpp@cachecounter\@ne\fi
+  \ifx\qpp@draftw\@empty\def\qpp@draftw{\axisdefaultwidth}\fi
+  \ifx\qpp@drafth\@empty\def\qpp@drafth{\axisdefaultheight}\fi
+  \qpp@draftwd=\qpp@draftw\relax \qpp@draftht=\qpp@drafth\relax
+  \ifx\qpp@draftkind\qpp@draftgroup
+    \multiply\qpp@draftwd by\qpp@draftcols\relax
+    \multiply\qpp@draftht by\qpp@draftrows\relax
+    \advance\qpp@draftwd by\dimexpr\qpp@draftxsep*\numexpr\qpp@draftcols-1\relax\relax
+    \advance\qpp@draftht by\dimexpr\qpp@draftysep*\numexpr\qpp@draftrows-1\relax\relax
+  \fi
+  \ifx\qpp@draftwidth\@empty\else\qpp@draftwd=\qpp@draftwidth\relax\fi
+  \ifx\qpp@draftheight\@empty\else\qpp@draftht=\qpp@draftheight\relax\fi
+  \setlength\fboxsep{0pt}%
+  \setlength\fboxrule{.4pt}%
+  \leavevmode\fbox{\parbox[b][\dimexpr\qpp@draftht-2\fboxrule\relax][c]{\dimexpr\qpp@draftwd-2\fboxrule\relax}{%
+    \centering\normalfont\small\ttfamily Quickplots draft\par
+    \ifx\qpp@cachename\@empty\else\texttt{\expandafter\detokenize\expandafter{\qpp@cachename}}\par\fi}}%
+}
+
+% Common entry point: only the final branch creates a TikZ picture.
+\long\def\qpp@picture#1#2{%
+  \qpp@draftsetup\qpp@draftkeys{#1}%
+  \ifx\qpp@draftmode\qpp@drafttrue
+    \qpp@draftbox
+  \else
+    \ifx\qpp@cachemode\qpp@cacheoff
+      \begin{tikzpicture}#2\end{tikzpicture}%
+    \else
+      \qpp@cacheprepare{#1}{#2}%
+      \expandafter\qpp@cachedpicture\expandafter{\qpp@cachehash}{#2}%
+    \fi
+  \fi}
+
+% =====================================================================
+% 6a. Legend placement: native manual/external positions and 2D search
+% =====================================================================
+% The default is applied only by quickplots containers (or axis/current).
+% Native legend pos/style keys supplied afterwards still take precedence.
+\def\qpp@legendmode{native}
+\def\qpp@legendnative{native}\def\qpp@legenddefault{default}
+\def\qpp@legendlocation{east}
+\def\qpp@legendfallback{outside}
+\def\qpp@legendclearance{3pt}
+\def\qpp@legendcandidates{north east,north west,south east,south west,north,south,east,west,center}
+\def\qpp@legendauto{auto}\def\qpp@legendpreferred{preferred}
+\def\qpp@legendoutside{outside}\def\qpp@legendwarn{warn}
+\def\qpp@legendmanual{manual}
+\def\qpp@legendposition{%
+  \ifx\qpp@legendmode\qpp@legendoutside
+    \pgfkeysalso{/pgfplots/quickplots/legend external/\qpp@legendlocation}%
+  \else
+    \pgfkeysalso{/pgfplots/legend pos=north east}%
+  \fi
+}
+\def\qpp@setlegendmode#1{\def\qpp@legendmode{#1}%
+  \pgfplotsifinaxis{\qpp@legendposition}{}% 
+}
+\pgfplotsset{
+  quickplots/legend/.is choice,
+  quickplots/legend/manual/.code={\qpp@setlegendmode{manual}},
+  quickplots/legend/auto/.code={\qpp@setlegendmode{auto}},
+  quickplots/legend/preferred/.code={\qpp@setlegendmode{preferred}},
+  quickplots/legend/outside/.code={\qpp@setlegendmode{outside}},
+  quickplots/legend location/.is choice,
+  quickplots/legend location/east/.code={\def\qpp@legendlocation{east}\qpp@legendlocationchanged},
+  quickplots/legend location/west/.code={\def\qpp@legendlocation{west}\qpp@legendlocationchanged},
+  quickplots/legend location/north/.code={\def\qpp@legendlocation{north}\qpp@legendlocationchanged},
+  quickplots/legend location/south/.code={\def\qpp@legendlocation{south}\qpp@legendlocationchanged},
+  quickplots/legend external/east/.style={legend style={at={(1.03,.5)},anchor=west}},
+  quickplots/legend external/west/.style={legend style={at={(-.03,.5)},anchor=east}},
+  quickplots/legend external/north/.style={legend style={at={(.5,1.08)},anchor=south}},
+  quickplots/legend external/south/.style={legend style={at={(.5,-.15)},anchor=north}},
+  quickplots/legend fallback/.is choice,
+  quickplots/legend fallback/outside/.code={\def\qpp@legendfallback{outside}},
+  quickplots/legend fallback/minimum overlap/.code={\def\qpp@legendfallback{minimum overlap}},
+  quickplots/legend fallback/warn/.code={\def\qpp@legendfallback{warn}},
+  quickplots/legend candidates/.store in=\qpp@legendcandidates,
+  quickplots/legend clearance/.store in=\qpp@legendclearance,
+  quickplots/legend defaults/.code={%
+    \qpp@legendposition
+    \ifx\qpp@legendmode\qpp@legendnative\let\qpp@legendmode\qpp@legenddefault\fi},
+}
+% A user-specified native position overrides the implicit automatic default.
+% Font, fill, columns, etc. alone do not disable collision avoidance.
+\ExplSyntaxOn
+\cs_new_protected:Npn \__qpp_legend_position_key:nn #1#2 {
+  \str_case:nn {#1} {{at}{\let\qpp@legendmode\qpp@legendmanual}{anchor}{\let\qpp@legendmode\qpp@legendmanual}}
+}
+\cs_new_protected:Npn \qpp@legendnativeposition #1 {
+  \ifx\qpp@legendmode\qpp@legenddefault
+    \keyval_parse:NNn \__qpp_ignore_key:n \__qpp_legend_position_key:nn {#1}
+  \fi
+}
+\ExplSyntaxOff
+\pgfplotsset{legend style/.append code={\qpp@legendnativeposition{#1}}}
+\def\qpp@legendlocationchanged{\pgfplotsifinaxis{\ifx\qpp@legendmode\qpp@legendoutside\qpp@legendposition\fi}{}}
+% Collision search is the quickplots 2D default. The native renderer is not modified for
+% manual or outside placement. In 3D auto/preferred fall back to external.
+\newif\ifqpp@legendsearch
+\def\qpp@legendsearchcheck{%
+  \qpp@legendsearchfalse
+  \ifx\qpp@legendmode\qpp@legenddefault\qpp@legendsearchtrue\fi
+  \ifx\qpp@legendmode\qpp@legendauto\qpp@legendsearchtrue\fi
+  \ifx\qpp@legendmode\qpp@legendpreferred\qpp@legendsearchtrue\fi
+  \ifqpp@legendsearch
+    \pgfplotslistcheckempty\pgfplots@legend
+    \ifpgfplotslistempty
+      \pgfkeysgetvalue{/pgfplots/legend entries}\qpp@legendentries
+      \ifx\qpp@legendentries\pgfutil@empty\qpp@legendsearchfalse\fi
+    \fi
+    \pgfkeysgetvalue{/pgfplots/legend to name}\qpp@legendtoname
+    \ifx\qpp@legendtoname\pgfutil@empty\else\qpp@legendsearchfalse\fi
+  \fi
+}
+% Capture actual canvas-space paths during PGFPlots' visualization phase.
+% Straight strokes retain their endpoints; Beziers use their control hull.
+% Each filled subpath contributes its bounding box.
+% This avoids rereading tables, resampling functions, or transforming logs.
+% The global sequence is reset at every searched axis, because PGFPlots
+% renders each plot in a separate TeX group. No data are retained afterwards.
+\ExplSyntaxOn
+\seq_new:N \g__qpp_legend_geometry_seq
+\cs_new_protected:Npn \qpp@legendclear {\seq_gclear:N \g__qpp_legend_geometry_seq}
+\bool_new:N \l__qpp_path_fill_bool
+\bool_new:N \l__qpp_path_stroke_bool
+\bool_new:N \l__qpp_path_open_bool
+\dim_new:N \l__qpp_prev_x_dim \dim_new:N \l__qpp_prev_y_dim
+\dim_new:N \l__qpp_path_left_dim \dim_new:N \l__qpp_path_bottom_dim
+\dim_new:N \l__qpp_path_right_dim \dim_new:N \l__qpp_path_top_dim
+\dim_new:N \l__qpp_stroke_pad_dim
+\cs_new_protected:Npn \__qpp_geometry:nnnn #1#2#3#4 {
+  \seq_gput_right:Nx \g__qpp_legend_geometry_seq
+    {\exp_not:N\__qpp_overlap:nnnn{\dim_eval:n{#1}}{\dim_eval:n{#2}}{\dim_eval:n{#3}}{\dim_eval:n{#4}}}
+}
+\cs_new_protected:Npn \__qpp_geometry_segment:nnnnn #1#2#3#4#5 {
+  \seq_gput_right:Nx \g__qpp_legend_geometry_seq
+    {\exp_not:N\__qpp_overlap_segment:nnnnn{\dim_eval:n{#1}}{\dim_eval:n{#2}}
+      {\dim_eval:n{#3}}{\dim_eval:n{#4}}{\dim_eval:n{#5}}}
+}
+\cs_new_protected:Npn \__qpp_path_flush: {
+  \bool_if:nT {\l__qpp_path_fill_bool && \l__qpp_path_open_bool} {
+    \__qpp_geometry:nnnn {\l__qpp_path_left_dim}{\l__qpp_path_bottom_dim}
+       {\l__qpp_path_right_dim}{\l__qpp_path_top_dim}}
+  \bool_set_false:N \l__qpp_path_open_bool
+}
+\cs_new_protected:Npn \__qpp_path_move:nn #1#2 {
+  \__qpp_path_flush: \bool_set_true:N \l__qpp_path_open_bool
+  \dim_set:Nn \l__qpp_prev_x_dim {#1} \dim_set:Nn \l__qpp_prev_y_dim {#2}
+  \dim_set:Nn \l__qpp_path_left_dim {#1} \dim_set:Nn \l__qpp_path_right_dim {#1}
+  \dim_set:Nn \l__qpp_path_bottom_dim {#2} \dim_set:Nn \l__qpp_path_top_dim {#2}
+}
+\cs_new_protected:Npn \__qpp_path_line:nn #1#2 {
+  \bool_if:NTF \l__qpp_path_open_bool {
+    \bool_if:NT \l__qpp_path_stroke_bool {
+      \__qpp_geometry_segment:nnnnn {\l__qpp_prev_x_dim}{\l__qpp_prev_y_dim}{#1}{#2}{\l__qpp_stroke_pad_dim}}
+    \dim_set:Nn \l__qpp_path_left_dim {\dim_min:nn{#1}{\l__qpp_path_left_dim}}
+    \dim_set:Nn \l__qpp_path_right_dim {\dim_max:nn{#1}{\l__qpp_path_right_dim}}
+    \dim_set:Nn \l__qpp_path_bottom_dim {\dim_min:nn{#2}{\l__qpp_path_bottom_dim}}
+    \dim_set:Nn \l__qpp_path_top_dim {\dim_max:nn{#2}{\l__qpp_path_top_dim}}
+    \dim_set:Nn \l__qpp_prev_x_dim {#1} \dim_set:Nn \l__qpp_prev_y_dim {#2}
+  }{\__qpp_path_move:nn{#1}{#2}}
+}
+% A cubic Bezier lies within its control hull. Capture that whole hull,
+% not just the control polygon, to avoid missing a curved intersection.
+\cs_new_protected:Npn \__qpp_path_curve:nnnnnn #1#2#3#4#5#6 {
+  \bool_if:NT \l__qpp_path_stroke_bool {
+    \__qpp_geometry:nnnn
+     {\dim_min:nn{\dim_min:nn{#1}{#3}}{\dim_min:nn{#5}{\l__qpp_prev_x_dim}}-\l__qpp_stroke_pad_dim}
+     {\dim_min:nn{\dim_min:nn{#2}{#4}}{\dim_min:nn{#6}{\l__qpp_prev_y_dim}}-\l__qpp_stroke_pad_dim}
+     {\dim_max:nn{\dim_max:nn{#1}{#3}}{\dim_max:nn{#5}{\l__qpp_prev_x_dim}}+\l__qpp_stroke_pad_dim}
+     {\dim_max:nn{\dim_max:nn{#2}{#4}}{\dim_max:nn{#6}{\l__qpp_prev_y_dim}}+\l__qpp_stroke_pad_dim}}
+  \bool_set_false:N \l__qpp_path_stroke_bool
+  \__qpp_path_line:nn{#1}{#2}\__qpp_path_line:nn{#3}{#4}\__qpp_path_line:nn{#5}{#6}
+  \bool_set_eq:NN \l__qpp_path_stroke_bool \l__qpp_saved_stroke_bool
+}
+\bool_new:N \l__qpp_saved_stroke_bool
+\cs_new_protected:Npn \qpp@capturepath #1 {
+  \group_begin:
+  \bool_set_false:N \l__qpp_path_fill_bool
+  \bool_set_false:N \l__qpp_path_stroke_bool
+  \tl_if_in:nnT {#1}{fill}{\bool_set_true:N \l__qpp_path_fill_bool}
+  \tl_if_in:nnT {#1}{stroke}{\bool_set_true:N \l__qpp_path_stroke_bool}
+  \tl_if_in:nnT {#1}{draw}{\bool_set_true:N \l__qpp_path_stroke_bool}
+  \bool_if:nT {\l__qpp_path_fill_bool || \l__qpp_path_stroke_bool} {
+    \bool_set_eq:NN \l__qpp_saved_stroke_bool \l__qpp_path_stroke_bool
+    \dim_set:Nn \l__qpp_stroke_pad_dim {.5\pgflinewidth}
+    \bool_set_false:N \l__qpp_path_open_bool
+    \pgfsyssoftpath@getcurrentpath\qpp@softpath
+    \cs_set_eq:NN \pgfsyssoftpath@movetotoken \__qpp_path_move:nn
+    \cs_set_eq:NN \pgfsyssoftpath@linetotoken \__qpp_path_line:nn
+    \cs_set_eq:NN \pgfsyssoftpath@closepathtoken \__qpp_path_line:nn
+    \cs_set:Npn \pgfsyssoftpath@curvetosupportatoken ##1##2##3##4##5##6##7##8 {
+      \__qpp_path_curve:nnnnnn{##1}{##2}{##4}{##5}{##7}{##8}}
+    \cs_set:Npn \pgfsyssoftpath@rectcornertoken ##1##2##3##4##5 {
+      \__qpp_path_flush:
+      \__qpp_geometry:nnnn {\dim_min:nn{##1}{##1+##4}-\l__qpp_stroke_pad_dim}
+        {\dim_min:nn{##2}{##2+##5}-\l__qpp_stroke_pad_dim}
+        {\dim_max:nn{##1}{##1+##4}+\l__qpp_stroke_pad_dim}
+        {\dim_max:nn{##2}{##2+##5}+\l__qpp_stroke_pad_dim}}
+    \qpp@softpath \__qpp_path_flush:
+  }
+  \group_end:
+}
+% Candidate rectangles are evaluated in actual canvas dimensions, using
+% intersection counts (exact for straight segments, conservative for curves
+% and filled areas).
+\dim_new:N \l__qpp_axleft_dim \dim_new:N \l__qpp_axright_dim
+\dim_new:N \l__qpp_axbottom_dim \dim_new:N \l__qpp_axtop_dim
+\dim_new:N \l__qpp_legleft_dim \dim_new:N \l__qpp_legbottom_dim
+\dim_new:N \l__qpp_legwidth_dim \dim_new:N \l__qpp_legheight_dim
+\dim_new:N \l__qpp_cleft_dim \dim_new:N \l__qpp_cbottom_dim
+\dim_new:N \l__qpp_cright_dim \dim_new:N \l__qpp_ctop_dim
+\dim_new:N \l__qpp_pad_dim
+\dim_new:N \l__qpp_bestleft_dim \dim_new:N \l__qpp_bestbottom_dim
+\int_new:N \l__qpp_score_int \int_new:N \l__qpp_bestscore_int
+\tl_new:N \l__qpp_bestname_tl
+\cs_new_protected:Npn \__qpp_overlap:nnnn #1#2#3#4 {
+  \dim_compare:nNnT {#1} < {\l__qpp_cright_dim+\l__qpp_pad_dim} {
+  \dim_compare:nNnT {#3} > {\l__qpp_cleft_dim-\l__qpp_pad_dim} {
+  \dim_compare:nNnT {#2} < {\l__qpp_ctop_dim+\l__qpp_pad_dim} {
+  \dim_compare:nNnT {#4} > {\l__qpp_cbottom_dim-\l__qpp_pad_dim} {
+    \int_incr:N \l__qpp_score_int }}}}}
+% Exact segment/rectangle intersection via the separating-axis test:
+% reject disjoint bounding boxes, then test the normal to the segment.
+% The rectangle is inflated by clearance and half the stroke width.
+\dim_new:N \l__qpp_segment_pad_dim
+\fp_new:N \l__qpp_segdx_fp \fp_new:N \l__qpp_segdy_fp
+\cs_new_protected:Npn \__qpp_overlap_segment:nnnnn #1#2#3#4#5 {
+  \dim_set:Nn \l__qpp_segment_pad_dim {\l__qpp_pad_dim+#5}
+  \dim_compare:nNnT {\dim_min:nn{#1}{#3}} < {\l__qpp_cright_dim+\l__qpp_segment_pad_dim} {
+  \dim_compare:nNnT {\dim_max:nn{#1}{#3}} > {\l__qpp_cleft_dim-\l__qpp_segment_pad_dim} {
+  \dim_compare:nNnT {\dim_min:nn{#2}{#4}} < {\l__qpp_ctop_dim+\l__qpp_segment_pad_dim} {
+  \dim_compare:nNnT {\dim_max:nn{#2}{#4}} > {\l__qpp_cbottom_dim-\l__qpp_segment_pad_dim} {
+    \fp_set:Nn \l__qpp_segdx_fp {\dim_to_fp:n{#3-#1}}
+    \fp_set:Nn \l__qpp_segdy_fp {\dim_to_fp:n{#4-#2}}
+    \fp_compare:nT {
+      abs(\l__qpp_segdx_fp*\dim_to_fp:n{.5\l__qpp_cbottom_dim+.5\l__qpp_ctop_dim-#2}
+          -\l__qpp_segdy_fp*\dim_to_fp:n{.5\l__qpp_cleft_dim+.5\l__qpp_cright_dim-#1})
+      <= abs(\l__qpp_segdx_fp)*\dim_to_fp:n{.5\l__qpp_legheight_dim+\l__qpp_segment_pad_dim}
+         +abs(\l__qpp_segdy_fp)*\dim_to_fp:n{.5\l__qpp_legwidth_dim+\l__qpp_segment_pad_dim}
+    }{\int_incr:N \l__qpp_score_int}
+  }}}}
+}
+\cs_new_protected:Npn \__qpp_score:n #1 {
+  \dim_set:Nn \l__qpp_cright_dim {\l__qpp_cleft_dim+\l__qpp_legwidth_dim}
+  \dim_set:Nn \l__qpp_ctop_dim {\l__qpp_cbottom_dim+\l__qpp_legheight_dim}
+  \int_zero:N \l__qpp_score_int
+  % Reject internal candidates whose measured legend does not fit.
+  \bool_if:nTF {!\str_if_eq_p:nn{#1}{preferred} && (\dim_compare_p:nNn{\l__qpp_cleft_dim}<{\l__qpp_axleft_dim} ||
+    \dim_compare_p:nNn{\l__qpp_cright_dim}>{\l__qpp_axright_dim} ||
+    \dim_compare_p:nNn{\l__qpp_cbottom_dim}<{\l__qpp_axbottom_dim} ||
+    \dim_compare_p:nNn{\l__qpp_ctop_dim}>{\l__qpp_axtop_dim})} {
+      \int_set:Nn \l__qpp_score_int {2147483646}
+  }{\seq_map_inline:Nn \g__qpp_legend_geometry_seq {##1}}
+  \int_compare:nNnT {\l__qpp_score_int} < {\l__qpp_bestscore_int} {
+    \int_set_eq:NN \l__qpp_bestscore_int \l__qpp_score_int
+    \dim_set_eq:NN \l__qpp_bestleft_dim \l__qpp_cleft_dim
+    \dim_set_eq:NN \l__qpp_bestbottom_dim \l__qpp_cbottom_dim
+    \tl_set:Nn \l__qpp_bestname_tl {#1}}
+}
+\cs_new_protected:Npn \__qpp_candidate:n #1 {
+  \dim_set:Nn \l__qpp_cleft_dim {(.5\l__qpp_axleft_dim+.5\l__qpp_axright_dim)-.5\l__qpp_legwidth_dim}
+  \dim_set:Nn \l__qpp_cbottom_dim {(.5\l__qpp_axbottom_dim+.5\l__qpp_axtop_dim)-.5\l__qpp_legheight_dim}
+  \tl_if_in:nnT {#1}{west}{\dim_set:Nn \l__qpp_cleft_dim {\l__qpp_axleft_dim+\l__qpp_pad_dim}}
+  \tl_if_in:nnT {#1}{east}{\dim_set:Nn \l__qpp_cleft_dim {\l__qpp_axright_dim-\l__qpp_pad_dim-\l__qpp_legwidth_dim}}
+  \tl_if_in:nnT {#1}{north}{\dim_set:Nn \l__qpp_cbottom_dim {\l__qpp_axtop_dim-\l__qpp_pad_dim-\l__qpp_legheight_dim}}
+  \tl_if_in:nnT {#1}{south}{\dim_set:Nn \l__qpp_cbottom_dim {\l__qpp_axbottom_dim+\l__qpp_pad_dim}}
+  \__qpp_score:n{#1}
+}
+\cs_new_protected:Npn \__qpp_outside: {
+  \dim_set:Nn \l__qpp_bestleft_dim {(.5\l__qpp_axleft_dim+.5\l__qpp_axright_dim)-.5\l__qpp_legwidth_dim}
+  \dim_set:Nn \l__qpp_bestbottom_dim {(.5\l__qpp_axbottom_dim+.5\l__qpp_axtop_dim)-.5\l__qpp_legheight_dim}
+  \str_case:Vn \qpp@legendlocation {
+    {east}{\dim_set:Nn \l__qpp_bestleft_dim {\l__qpp_axright_dim+\l__qpp_pad_dim}}
+    {west}{\dim_set:Nn \l__qpp_bestleft_dim {\l__qpp_axleft_dim-\l__qpp_pad_dim-\l__qpp_legwidth_dim}}
+    {north}{\dim_set:Nn \l__qpp_bestbottom_dim {\l__qpp_axtop_dim+\l__qpp_pad_dim}}
+    {south}{\dim_set:Nn \l__qpp_bestbottom_dim {\l__qpp_axbottom_dim-\l__qpp_pad_dim-\l__qpp_legheight_dim}}}
+  \tl_set:Nx \l__qpp_bestname_tl {outside~\qpp@legendlocation}
+}
+% The matrix is already typeset when PGF assembles its outer rectangle.
+% Measure that exact rectangle at its native anchor, then translate the
+% matrix once, before the original node is drawn. No duplicate typesetting.
+\cs_new_protected:Npn \qpp@legendchoose #1#2#3#4 {
+  \dim_set:Nn \l__qpp_legleft_dim {#1} \dim_set:Nn \l__qpp_legbottom_dim {#2}
+  \dim_set:Nn \l__qpp_legwidth_dim {#3-#1} \dim_set:Nn \l__qpp_legheight_dim {#4-#2}
+  \pgfplotspointdescriptionxy{0}{0}
+  \dim_set:Nn \l__qpp_axleft_dim {\pgf@x} \dim_set:Nn \l__qpp_axbottom_dim {\pgf@y}
+  \pgfplotspointdescriptionxy{1}{1}
+  \dim_set:Nn \l__qpp_axright_dim {\pgf@x} \dim_set:Nn \l__qpp_axtop_dim {\pgf@y}
+  \dim_set:Nn \l__qpp_pad_dim {\dim_max:nn{0pt}{\qpp@legendclearance}}
+  \int_set:Nn \l__qpp_bestscore_int {2147483647}
+  \ifx\qpp@legendmode\qpp@legendpreferred
+    \dim_set_eq:NN \l__qpp_cleft_dim \l__qpp_legleft_dim
+    \dim_set_eq:NN \l__qpp_cbottom_dim \l__qpp_legbottom_dim
+    \__qpp_score:n {preferred}
+  \fi
+  \exp_args:No \clist_map_inline:nn {\qpp@legendcandidates} {
+    \int_compare:nNnT {\l__qpp_bestscore_int}>{0}{
+      \clist_if_in:nnTF {north~east,north~west,south~east,south~west,north,south,east,west,center}{##1}
+        {\__qpp_candidate:n{##1}}
+        {\PackageWarning{quickplots}{Unknown~legend~candidate~`##1';~ignored}}}}
+  \int_compare:nNnT {\l__qpp_bestscore_int}>{0}{
+    \bool_if:nTF {\str_if_eq_p:Vn \qpp@legendfallback {outside} || \int_compare_p:nNn{\l__qpp_bestscore_int}>{2147483645}}
+       {\__qpp_outside:}
+       {\ifx\qpp@legendfallback\qpp@legendwarn
+        \PackageWarning{quickplots}{No~collision-free~legend~candidate;~using~minimum~overlap}\fi}}
+  \edef\qpp@legendchosen{\tl_use:N \l__qpp_bestname_tl}
+  \PackageInfo{quickplots}{Legend~placement:~\qpp@legendchosen;~geometry~boxes:~\seq_count:N\g__qpp_legend_geometry_seq}
+  \pgftransformshift{\pgfqpoint{\dim_eval:n{\l__qpp_bestleft_dim-\l__qpp_legleft_dim}}
+                               {\dim_eval:n{\l__qpp_bestbottom_dim-\l__qpp_legbottom_dim}}}
+}
+\ExplSyntaxOff
+% Hook only the visualization of real plots, not axes, ticks or legends.
+\let\qpp@nativevisualize\pgfplots@stored@plotlist@visualize@selected@phases
+\def\pgfplots@stored@plotlist@visualize@selected@phases#1{%
+  \qpp@legendsearchcheck
+  \ifqpp@legendsearch\ifpgfplots@threedim\else
+    \let\qpp@nativeusepath\pgfusepath
+    \let\qpp@nativeqstroke\pgfusepathqstroke
+    \let\qpp@nativeqfill\pgfusepathqfill
+    \let\qpp@nativeqfillstroke\pgfusepathqfillstroke
+    \def\pgfusepathqstroke{\qpp@capturepath{stroke}\qpp@nativeqstroke}%
+    \def\pgfusepathqfill{\qpp@capturepath{fill}\qpp@nativeqfill}%
+    \def\pgfusepathqfillstroke{\qpp@capturepath{fill,stroke}\qpp@nativeqfillstroke}%
+    \def\pgfusepath##1{\qpp@capturepath{##1}\qpp@nativeusepath{##1}}%
+  \fi\fi
+  \qpp@nativevisualize{#1}%
+  \ifqpp@legendsearch\ifpgfplots@threedim\else\let\pgfusepath\qpp@nativeusepath
+    \let\pgfusepathqstroke\qpp@nativeqstroke
+    \let\pgfusepathqfill\qpp@nativeqfill
+    \let\pgfusepathqfillstroke\qpp@nativeqfillstroke
+  \fi\fi
+}
+\let\qpp@nativebeginaxisdraw\pgfplots@BEGIN@init@and@draw@axis
+\def\pgfplots@BEGIN@init@and@draw@axis{\qpp@legendclear\qpp@nativebeginaxisdraw}
+% The native legend is a TikZ matrix. At its outer-node hook the cells
+% already exist. Reuse the native shape's saved points to measure its box.
+\def\qpp@measurelegend#1#2#3#4{%
+  \edef\qpp@legshape{#1}\def\qpp@rectshape{rectangle}%
+  \ifx\qpp@legshape\qpp@rectshape
+    \begingroup
+    \let\pgf@sh@savedmacros\pgfutil@empty\let\pgf@sh@savedpoints\pgfutil@empty
+    \csname pgf@sh@s@#1\endcsname\pgf@sh@savedpoints\pgf@sh@savedmacros
+    \pgftransformshift{\pgf@sh@reanchor{#1}{#2}\pgf@x=-\pgf@x\pgf@y=-\pgf@y}%
+    \pgf@process{\pgfpointtransformed{\pgf@sh@reanchor{#1}{south west}}}%
+    \edef\qpp@sw{{\the\pgf@x}{\the\pgf@y}}%
+    \pgf@process{\pgfpointtransformed{\pgf@sh@reanchor{#1}{north east}}}%
+    \edef\qpp@next{\endgroup\noexpand\qpp@legendchoose\qpp@sw{\the\pgf@x}{\the\pgf@y}}%
+    \qpp@next
+  \else
+    \PackageWarning{quickplots}{Automatic legends require the native rectangle shape; keeping manual position}%
+  \fi
+  \qpp@nativemultipartnode{#1}{#2}{#3}{#4}%
+}
+\let\qpp@nativecreatelegend\pgfplots@createlegend
+\def\pgfplots@createlegend{%
+  \qpp@legendsearchcheck
+  \ifqpp@legendsearch
+    \ifpgfplots@threedim
+      \pgfplotsset{quickplots/legend external/\qpp@legendlocation}%
+      \PackageInfo{quickplots}{Automatic legend placement is 2D only; using outside placement}%
+      \qpp@nativecreatelegend
+    \else
+      \pgfkeysgetvalue{/pgfplots/legend to name}\qpp@legendtoname
+      \ifx\qpp@legendtoname\pgfutil@empty
+        \begingroup
+        \tikzset{every outer matrix/.append style={quickplots measure legend}}%
+        \qpp@nativecreatelegend
+        \endgroup
+      \else\qpp@nativecreatelegend\fi
+    \fi
+  \else\qpp@nativecreatelegend\fi
+  \qpp@legendclear
+}
+\tikzset{quickplots measure legend/.code={\let\qpp@nativemultipartnode\pgfmultipartnode\let\pgfmultipartnode\qpp@measurelegend}}
+
+% Error-cap policy: auto uses theme preference and never affects native
+% PGFPlots addplot commands. Explicit true/false override per Quickplots plot.
+\def\qpp@capmode{auto}\def\qpp@capauto{auto}\def\qpp@captrue{true}
+\pgfplotsset{
+  quickplots/error caps/.is choice,
+  quickplots/error caps/auto/.code={\def\qpp@capmode{auto}},
+  quickplots/error caps/true/.code={\def\qpp@capmode{true}},
+  quickplots/error caps/false/.code={\def\qpp@capmode{false}},
+  quickplots/error caps/.default=true,
+  quickplots/error cap size/.store in=\qpp@capsize,
+}
+\def\qpp@capsize{2pt}
+\def\qpp@capstyle{%
+  \ifx\qpp@capmode\qpp@capauto
+    \def\qpp@capvalue{true}%
+    \def\qpp@capoff{doumont}\ifx\qpp@theme\qpp@capoff\def\qpp@capvalue{false}\fi
+    \def\qpp@capoff{bbc}\ifx\qpp@theme\qpp@capoff\def\qpp@capvalue{false}\fi
+    \def\qpp@capoff{infographic}\ifx\qpp@theme\qpp@capoff\def\qpp@capvalue{false}\fi
+    \def\qpp@capoff{monai}\ifx\qpp@theme\qpp@capoff\def\qpp@capvalue{false}\fi
+    \def\qpp@capoff{plain}\ifx\qpp@theme\qpp@capoff\def\qpp@capvalue{native}\fi
+  \else\let\qpp@capvalue\qpp@capmode\fi
+  \def\qpp@capyes{true}\def\qpp@capno{false}%
+  \ifx\qpp@capvalue\qpp@capno\pgfkeysalso{error bars/error mark=none}%
+  \else\ifx\qpp@capvalue\qpp@capyes
+    \pgfkeysalso{error bars/error mark options={mark size=\qpp@capsize}}%
+  \fi\fi
+}
+\pgfplotsset{quickplots/apply error caps/.code={\qpp@capstyle}}
+
+% =====================================================================
+% 6d. Uncertainty: native error bars and single-series uncertainty bands
+% =====================================================================
+% Public settings are recorded independently of PGFPlots' native error
+% keys. Before adding a series we infer only the missing directions and
+% columns. Native plot/table options are still applied last.
+\def\qpp@uncmode{bars}\def\qpp@errmode{auto}
+\def\qpp@xfixedspec{}\def\qpp@yfixedspec{}
+\def\qpp@bandopacity{.20}\def\qpp@bandactive{0}\def\qpp@bandstep{0}
+\pgfplotsset{
+  quickplots/error bars/.is choice,
+  quickplots/error bars/auto/.code={\def\qpp@errmode{auto}},
+  quickplots/error bars/x/.code={\def\qpp@errmode{x}},
+  quickplots/error bars/y/.code={\def\qpp@errmode{y}},
+  quickplots/error bars/both/.code={\def\qpp@errmode{both}},
+  quickplots/error bars/none/.code={\def\qpp@errmode{none}},
+  quickplots/uncertainty/.is choice,
+  quickplots/uncertainty/bars/.code={\def\qpp@uncmode{bars}},
+  quickplots/uncertainty/band/.code={\def\qpp@uncmode{band}},
+  quickplots/uncertainty/none/.code={\def\qpp@uncmode{none}},
+  quickplots/x error/.code={\def\qpp@xfixedspec{fixed={#1}}},
+  quickplots/y error/.code={\def\qpp@yfixedspec{fixed={#1}}},
+  quickplots/x relative error/.code={\def\qpp@xfixedspec{fixed relative={#1}}},
+  quickplots/y relative error/.code={\def\qpp@yfixedspec{fixed relative={#1}}},
+  quickplots/band/.style={quickplots/uncertainty=band,quickplots/y error={#1}},
+  quickplots/relative band/.style={quickplots/uncertainty=band,quickplots/y relative error={#1}},
+  quickplots/error style/.style={error bars/error bar style={#1}},
+  quickplots/band opacity/.store in=\qpp@bandopacity,
+  quickplots/band style/.code={\tikzset{quickplots uncertainty band/.append style={#1}}},
+  quickplots/internal band/.code={\def\qpp@bandactive{1}},
+  quickplots/internal step band/.code={\def\qpp@bandstep{1}},
+}
+\tikzset{quickplots uncertainty band/.style={}}
+\ExplSyntaxOn
+% Only literal option lists are inspected. Native styles and explicitly
+% mapped columns remain available as an escape hatch for unusual inputs.
+\tl_new:N \l__qpp_errmode_tl
+\tl_new:N \l__qpp_uncmode_tl
+\tl_new:N \l__qpp_xspec_tl
+\tl_new:N \l__qpp_yspec_tl
+\tl_new:N \l__qpp_errkeys_tl
+\tl_new:N \l__qpp_errtable_tl
+\bool_new:N \l__qpp_xerr_bool
+\bool_new:N \l__qpp_yerr_bool
+\bool_new:N \l__qpp_xmapped_bool
+\bool_new:N \l__qpp_ymapped_bool
+\bool_new:N \l__qpp_nativeerr_bool
+\bool_new:N \l__qpp_header_bool
+\seq_new:N \l__qpp_headers_seq
+\seq_new:N \l__qpp_errmatches_seq
+\seq_new:N \l__qpp_errpair_seq
+\ior_new:N \l__qpp_header_ior
+\tl_new:N \l__qpp_header_tl
+\tl_new:N \l__qpp_header_path_tl
+\tl_new:N \l__qpp_table_search_tl
+\regex_const:Nn \c__qpp_uncpair_regex { (?:\+\-|\+\=|\-\=)\s*\(\s*([^,()]+),\s*([^,()]+)\) }
+\regex_const:Nn \c__qpp_zero_regex { \A\s*[+\-]?0*(?:\.0*)?(?:[eE][+\-]?\d+)?\s*\Z }
+\cs_new_protected:Npn \__qpp_unc_plotkey:nn #1#2 {
+  \tl_set:Nn \l_tmpa_tl {#1}
+  \regex_replace_once:nnN {\A /pgfplots/} {} \l_tmpa_tl
+  \str_case:Vn \l_tmpa_tl {
+    {quickplots/error~bars}{\tl_set:Nn \l__qpp_errmode_tl {#2}}
+    {quickplots/uncertainty}{\tl_set:Nn \l__qpp_uncmode_tl {#2}}
+    {quickplots/x~error}{\tl_set:Nn \l__qpp_xspec_tl {fixed={#2}}}
+    {quickplots/y~error}{\tl_set:Nn \l__qpp_yspec_tl {fixed={#2}}}
+    {quickplots/x~relative~error}{\tl_set:Nn \l__qpp_xspec_tl {fixed~relative={#2}}}
+    {quickplots/y~relative~error}{\tl_set:Nn \l__qpp_yspec_tl {fixed~relative={#2}}}
+    {quickplots/band}{\tl_set:Nn \l__qpp_uncmode_tl {band}\tl_set:Nn \l__qpp_yspec_tl {fixed={#2}}}
+    {quickplots/relative~band}{\tl_set:Nn \l__qpp_uncmode_tl {band}\tl_set:Nn \l__qpp_yspec_tl {fixed~relative={#2}}}
+  }
+  % Do not override manually supplied native directions/modes.
+  \regex_match:nVT {\A (?:error\s+bars/)?[xy]\s+(?:dir|explicit|fixed)} \l_tmpa_tl
+    {\bool_set_true:N \l__qpp_nativeerr_bool}
+}
+\cs_new_protected:Npn \__qpp_unc_plotbare:n #1 {\__qpp_unc_plotkey:nn {#1}{}}
+\cs_new_protected:Npn \__qpp_unc_tablekey:nn #1#2 {
+  \tl_set:Nn \l_tmpa_tl {#1}
+  \regex_replace_once:nnN {\A (?:/pgfplots/)?table/} {} \l_tmpa_tl
+  \regex_match:nVT {\A x\s+error(?:\s|\Z)} \l_tmpa_tl
+    {\bool_set_true:N \l__qpp_xmapped_bool\bool_set_true:N \l__qpp_xerr_bool}
+  \regex_match:nVT {\A y\s+error(?:\s|\Z)} \l_tmpa_tl
+    {\bool_set_true:N \l__qpp_ymapped_bool\bool_set_true:N \l__qpp_yerr_bool}
+  \str_if_eq:VnT \l_tmpa_tl {header} {\str_if_eq:nnT {#2}{false}{\bool_set_false:N \l__qpp_header_bool}}
+  \str_if_eq:VnT \l_tmpa_tl {search~path} {\tl_set:Nn \l__qpp_table_search_tl {#2}}
+}
+\cs_generate_variant:Nn \regex_match:nnT {nVT}
+% Discover common explicit uncertainty column names. Do not guess whether
+% a generic 'std', 'sigma' or 'error' column belongs to the plotted value.
+\cs_new_protected:Npn \__qpp_unc_column:nnn #1#2#3 {
+  \exp_args:NNe \seq_if_in:NnT \l__qpp_headers_seq {\tl_to_str:n{#2}} {
+    \bool_if:cF {l__qpp_#1mapped_bool} {
+      \tl_put_right:Nn \l__qpp_errtable_tl {,#1~error={#2}}
+      \bool_set_true:c {l__qpp_#1mapped_bool}
+      \bool_set_true:c {l__qpp_#1err_bool}
+    }
+  }
+}
+\cs_new_protected:Npn \__qpp_unc_asym:nnn #1#2#3 {
+  \bool_if:cF {l__qpp_#1mapped_bool} {
+    \exp_args:NNe \seq_if_in:NnT \l__qpp_headers_seq {\tl_to_str:n{#2}} {
+      \exp_args:NNe \seq_if_in:NnT \l__qpp_headers_seq {\tl_to_str:n{#3}} {
+        \tl_put_right:Nn \l__qpp_errtable_tl {,#1~error~minus={#2},#1~error~plus={#3}}
+        \bool_set_true:c {l__qpp_#1mapped_bool}\bool_set_true:c {l__qpp_#1err_bool}
+      }
+    }
+  }
+}
+\cs_new_protected:Npn \__qpp_unc_header_parse: {
+  % Whitespace, comma, tab and semicolon-delimited simple headers. Quoted
+  % or multiword column names should be mapped using native table options.
+  \regex_split:nVN { [\s,;]+ } \l__qpp_header_tl \l__qpp_headers_seq
+  \seq_remove_all:Nn \l__qpp_headers_seq {}
+}
+\cs_generate_variant:Nn \regex_split:nnN {nVN}
+\cs_new_protected:Npn \__qpp_unc_file_header:n #1 {
+  % Respect the native table search path for literal filenames. PGFPlots
+  % still owns the full data read; this probe consumes only the header.
+  \tl_clear:N \l__qpp_header_path_tl
+  \file_if_exist:nTF {#1}{\tl_set:Nn \l__qpp_header_path_tl {#1}}{
+    \clist_map_inline:Vn \l__qpp_table_search_tl {
+      \file_if_exist:nT {##1/#1} {\tl_set:Nn \l__qpp_header_path_tl {##1/#1}\clist_map_break:}
+    }
+  }
+  \tl_if_empty:NF \l__qpp_header_path_tl {
+    \exp_args:NNV \ior_open:Nn \l__qpp_header_ior \l__qpp_header_path_tl
+    \ior_str_map_inline:Nn \l__qpp_header_ior {
+      \regex_match:nnF {\A\s*(?:\%|\#|\Z)} {##1} {
+        \tl_set:Nn \l__qpp_header_tl {##1}
+        \__qpp_unc_header_parse:
+        \ior_map_break:
+      }
+    }
+    \ior_close:N \l__qpp_header_ior
+  }
+}
+\cs_new_protected:Npn \__qpp_unc_inline:w #1 \\ #2 \q_stop {
+  \tl_set:Nx \l__qpp_header_tl {\tl_to_str:n{#1}}
+  \__qpp_unc_header_parse:
+}
+\cs_new_protected:Npn \__qpp_unc_loaded:N #1 {
+  \pgfplotstable@isloadedtable{#1}{
+    \pgfplotstablegetcolsof{#1}
+    \int_set:Nn \l_tmpa_int {\pgfplotsretval}
+    \int_step_inline:nn {\l_tmpa_int} {
+      \pgfplotstablegetcolumnnamebyindex{\int_eval:n{##1-1}}\of#1\to\qpp@columnname
+      \seq_put_right:Nx \l__qpp_headers_seq {\tl_to_str:V\qpp@columnname}
+    }
+  }{}
+}
+\cs_new_protected:Npn \__qpp_unc_table:n #1 {
+  \seq_clear:N \l__qpp_headers_seq
+  \bool_if:NT \l__qpp_header_bool {
+    \tl_if_in:nnTF {#1}{\\} {\__qpp_unc_inline:w #1 \\ \q_stop} {
+      \tl_if_single_token:nTF {#1} {
+        \tl_if_head_is_group:nF {#1}{\token_if_cs:NT #1 {\__qpp_unc_loaded:N #1}}
+      }{\regex_match:NnT \c__qpp_path_regex {#1}{\__qpp_unc_file_header:n {#1}}}
+    }
+  }
+  \__qpp_unc_asym:nnn {x}{dx_lower}{dx_upper}
+  \__qpp_unc_asym:nnn {y}{dy_lower}{dy_upper}
+  \__qpp_unc_asym:nnn {x}{x_error_minus}{x_error_plus}
+  \__qpp_unc_asym:nnn {y}{y_error_minus}{y_error_plus}
+  \clist_map_inline:nn {dx,x_error,xerr} {\__qpp_unc_column:nnn {x}{##1}{}}
+  \clist_map_inline:nn {dy,y_error,yerr} {\__qpp_unc_column:nnn {y}{##1}{}}
+}
+\cs_new_protected:Npn \__qpp_unc_coordinates:n #1 {
+  \tl_if_in:nnTF {#1}{+-}{\__qpp_unc_extract:n{#1}}{
+    \tl_if_in:nnTF {#1}{+=}{\__qpp_unc_extract:n{#1}}{
+      \tl_if_in:nnT {#1}{-=}{\__qpp_unc_extract:n{#1}}
+    }
+  }
+}
+\cs_new_protected:Npn \__qpp_unc_extract:n #1 {
+  \regex_extract_all:NnN \c__qpp_uncpair_regex {#1} \l__qpp_errmatches_seq
+  % Each match is followed by the two capture groups. A literal zero in
+  % every tuple does not activate that direction (no zero-length caps).
+  \int_step_inline:nn {\int_div_truncate:nn{\seq_count:N\l__qpp_errmatches_seq}{3}} {
+    \tl_set:Nx \l_tmpa_tl {\seq_item:Nn\l__qpp_errmatches_seq{3*##1-1}}
+    \exp_args:NNV \regex_match:NnF \c__qpp_zero_regex \l_tmpa_tl {\bool_set_true:N\l__qpp_xerr_bool}
+    \tl_set:Nx \l_tmpa_tl {\seq_item:Nn\l__qpp_errmatches_seq{3*##1}}
+    \exp_args:NNV \regex_match:NnF \c__qpp_zero_regex \l_tmpa_tl {\bool_set_true:N\l__qpp_yerr_bool}
+  }
+}
+\cs_new_protected:Npn \__qpp_unc_direction:n #1 {
+  \bool_if:cT {l__qpp_#1err_bool} {
+    \tl_put_right:Nn \l__qpp_errkeys_tl {,/pgfplots/error~bars/#1~dir=both}
+    \tl_if_empty:cTF {l__qpp_#1spec_tl} {
+      \tl_put_right:Nn \l__qpp_errkeys_tl {,/pgfplots/error~bars/#1~explicit}
+    }{
+      \tl_put_right:Nx \l__qpp_errkeys_tl {,/pgfplots/error~bars/#1~\exp_not:v{l__qpp_#1spec_tl}}
+    }
+  }
+}
+\cs_new_protected:Npn \qpp@uncprepare #1#2#3#4 {
+  \def\qpp@uncstyle{}\def\qpp@unctable{}
+  % The statistical handlers and 3D fields do not have pointwise 2D errors.
+  \clist_if_in:nnT {line,smooth,constant,bar,comb,area,scatter}{#1} {
+    \tl_set:Nx \l__qpp_errmode_tl {\qpp@errmode}
+    \tl_set:Nx \l__qpp_uncmode_tl {\qpp@uncmode}
+    \tl_set:No \l__qpp_xspec_tl {\qpp@xfixedspec}
+    \tl_set:No \l__qpp_yspec_tl {\qpp@yfixedspec}
+    \tl_clear:N \l__qpp_errkeys_tl\tl_clear:N \l__qpp_errtable_tl
+    \bool_set_false:N \l__qpp_xerr_bool\bool_set_false:N \l__qpp_yerr_bool
+    \bool_set_false:N \l__qpp_xmapped_bool\bool_set_false:N \l__qpp_ymapped_bool
+    \bool_set_false:N \l__qpp_nativeerr_bool\bool_set_true:N \l__qpp_header_bool
+    \pgfkeysgetvalue{/pgfplots/table/search~path}\qpp@uncsearchpath
+    \tl_set:No \l__qpp_table_search_tl {\qpp@uncsearchpath}
+    \keyval_parse:NNn \__qpp_unc_plotbare:n \__qpp_unc_plotkey:nn {#2}
+    \str_if_eq:VnF \l__qpp_uncmode_tl {none} {
+      \str_if_eq:VnF \l__qpp_errmode_tl {none} {
+        \str_case:en {\qpp@detected} {
+          {coordinates}{\__qpp_unc_coordinates:n {#4}}
+          {table}{\keyval_parse:NNn \__qpp_ignore_key:n \__qpp_unc_tablekey:nn {#3}
+            \__qpp_unc_table:n {#4}}
+        }
+        \tl_if_empty:NF \l__qpp_xspec_tl {\bool_set_true:N\l__qpp_xerr_bool}
+        \tl_if_empty:NF \l__qpp_yspec_tl {\bool_set_true:N\l__qpp_yerr_bool}
+        \str_case:Vn \l__qpp_errmode_tl {
+          {x}{\bool_set_true:N\l__qpp_xerr_bool\bool_set_false:N\l__qpp_yerr_bool}
+          {y}{\bool_set_false:N\l__qpp_xerr_bool\bool_set_true:N\l__qpp_yerr_bool}
+          {both}{\bool_set_true:N\l__qpp_xerr_bool\bool_set_true:N\l__qpp_yerr_bool}
+        }
+        \str_if_eq:VnTF \l__qpp_uncmode_tl {band} {
+          \clist_if_in:nnTF {line,smooth,constant,scatter}{#1} {
+            \bool_if:NTF \l__qpp_yerr_bool {
+              \bool_set_false:N\l__qpp_xerr_bool
+              \__qpp_unc_direction:n {y}
+              \tl_put_right:Nn \l__qpp_errkeys_tl {,/pgfplots/error~bars/x~dir=none,/pgfplots/quickplots/internal~band}
+              \str_if_eq:nnT {#1}{constant}{\tl_put_right:Nn \l__qpp_errkeys_tl {,/pgfplots/quickplots/internal~step~band}}
+            }{\PackageError{quickplots}{Uncertainty~band~requires~y~errors}{Supply~a~y~error~column,~coordinate~errors~or~quickplots/band.}}
+          }{\PackageError{quickplots}{Band~not~supported~for~#1}{Use~a~line,~smooth,~constant~or~scatter~plot.}}
+        }{
+          \bool_if:NTF \l__qpp_nativeerr_bool {
+            % Native directions take precedence. Explicit quickplots
+            % requests can still be combined with native keys for the
+            % other axis; the final native option list wins on conflicts.
+            \str_if_eq:VnTF \l__qpp_errmode_tl {auto} {
+              \tl_if_empty:NF \l__qpp_xspec_tl {\__qpp_unc_direction:n {x}}
+              \tl_if_empty:NF \l__qpp_yspec_tl {\__qpp_unc_direction:n {y}}
+            }{\__qpp_unc_direction:n {x}\__qpp_unc_direction:n {y}}
+          }{\__qpp_unc_direction:n {x}\__qpp_unc_direction:n {y}}
+        }
+      }
+    }
+    \edef\qpp@uncstyle{\exp_not:V\l__qpp_errkeys_tl}
+    \edef\qpp@unctable{\exp_not:V\l__qpp_errtable_tl}
+  }
+}
+% PGFPlots already calculates and serializes the error endpoints, including
+% logarithmic transforms. Use its error-bar visualization phase to form
+% one closed polygon per contiguous run, not extra addplots or rereads.
+\seq_new:N \g__qpp_band_upper_seq
+\seq_new:N \g__qpp_band_lower_seq
+\seq_new:N \g__qpp_band_paths_seq
+\cs_new_protected:Npn \qpp@bandreset {
+  \seq_gclear:N \g__qpp_band_upper_seq\seq_gclear:N \g__qpp_band_lower_seq\seq_gclear:N \g__qpp_band_paths_seq
+}
+\cs_new_protected:Npn \qpp@bandflush {
+  \int_compare:nNnT {\seq_count:N\g__qpp_band_upper_seq}>{1} {
+    \seq_greverse:N \g__qpp_band_lower_seq
+    \ifnum\qpp@bandstep=1\relax
+      % Native const plot holds the left sample until the next x value.
+      % Reverse traversal of the lower boundary uses the opposite corner.
+      \seq_gput_right:Nx \g__qpp_band_paths_seq {
+        \seq_use:Nn \g__qpp_band_upper_seq {-|} -- \seq_use:Nn \g__qpp_band_lower_seq {|-} --cycle
+      }
+    \else
+      \seq_gput_right:Nx \g__qpp_band_paths_seq {
+        \seq_use:Nn \g__qpp_band_upper_seq {--} -- \seq_use:Nn \g__qpp_band_lower_seq {--} --cycle
+      }
+    \fi
+  }
+  \seq_gclear:N \g__qpp_band_upper_seq\seq_gclear:N \g__qpp_band_lower_seq
+}
+\cs_new_protected:Npn \qpp@bandappend #1#2 {
+  \seq_gput_right:Nx \g__qpp_band_upper_seq {#1}
+  \seq_gput_right:Nx \g__qpp_band_lower_seq {#2}
+}
+\cs_new_protected:Npn \qpp@banddraw {
+  \qpp@bandflush
+  \seq_map_inline:Nn \g__qpp_band_paths_seq {
+    \path[fill,draw=none,fill~opacity=\qpp@bandopacity,quickplots~uncertainty~band] ##1;
+  }
+  \qpp@bandreset
+}
+\ExplSyntaxOff
+% The native phase names are serialized at survey time. Put the band
+% behind the main path, but keep the native marker phase and legend intact.
+\let\qpp@nativephaseorder\pgfplotssurveyphase@set@visphase@names
+\def\pgfplotssurveyphase@set@visphase@names#1{%
+  \qpp@nativephaseorder{#1}%
+  \ifnum\qpp@bandactive=1\relax
+    \def\qpp@normalphases{default,errorbars}%
+    \ifx\pgfplotsretval\qpp@normalphases\def\pgfplotsretval{errorbars,default}\fi
+  \fi}
+% The native error endpoints are already in axis units; convert them to
+% physical TikZ coordinates in the same way as the standard error handler.
+\def\qpp@bandpoint#1{%
+  \ifx\pgfplots@current@point@error@y@plus\pgfutil@empty
+    \qpp@bandflush
+  \else\ifx\pgfplots@current@point@error@y@minus\pgfutil@empty
+    \qpp@bandflush
+  \else
+    \begingroup
+    \pgfplots@restorepgfpoint
+    \pgfplotsaxisvisphasetransformcoordinateentry{y}{\pgfplots@current@point@error@y@plus}%
+    \pgf@process{\pgfqpointxy{\pgfplots@current@point@x}{\pgfmathresult}}%
+    \edef\qpp@upper{(\the\pgf@x,\the\pgf@y)}%
+    \pgfplotsaxisvisphasetransformcoordinateentry{y}{\pgfplots@current@point@error@y@minus}%
+    \pgf@process{\pgfqpointxy{\pgfplots@current@point@x}{\pgfmathresult}}%
+    \edef\qpp@lower{(\the\pgf@x,\the\pgf@y)}%
+    \qpp@bandappend{\qpp@upper}{\qpp@lower}%
+    \endgroup
+  \fi\fi}
+\def\qpp@bandhandler{%
+  \gdef\pgf@plotstreamstart{%
+    \global\let\pgf@plotstreampoint\qpp@bandpoint
+    \gdef\pgf@plotstreamspecial####1{\qpp@bandflush}%
+    % PGFPlots implements unbounded-coordinate jumps by ending and
+    % restarting the stream. Flush each run here, not only on specials.
+    \global\let\pgf@plotstreamend\qpp@bandflush}}
+\let\qpp@nativeerrorphase\pgfplots@visphase@errorbars
+\def\pgfplots@visphase@errorbars{%
+  \ifnum\qpp@bandactive=1\relax
+    \qpp@bandreset
+    \let\tikz@plot@handler\qpp@bandhandler
+    \pgfplots@coord@stream@finalize@storedcoords@START
+    \begingroup\pgfplots@restorepgfpoint\qpp@banddraw\endgroup
+  \else\qpp@nativeerrorphase\fi}
+
+% =====================================================================
+% 7. Rendering pipeline: detect -> style -> dispatch to native PGFPlots
+% =====================================================================
+% A single shared renderer for standalone and composable commands.
+% The series must not be put in a separate TeX group: PGFPlots owns the
+% axis state (plot counters, legends, coordinates and deferred paths).
+% Arguments: kind, plot keys, table keys, input, path tail, label tail,
+%             extra series defaults.
+\def\qpp@series#1#2#3#4#5#6#7{%
+  % Histograms and boxes consume observations; all other kinds consume
+  % coordinates, tables or expressions. Statistical tables use y values.
+  \def\qpp@kind{#1}%
+  \def\qpp@fallback{expression}%
+  \def\qpp@statkeys{}%
+  \ifx\qpp@kind\qpp@stat@histogram\def\qpp@fallback{samples}\fi
+  \ifx\qpp@kind\qpp@stat@box\def\qpp@fallback{samples}\fi
+  \def\qpp@samplemode{samples}%
+  \ifx\qpp@fallback\qpp@samplemode
+    \def\qpp@statkeys{x expr=0,y index=0}%
+  \fi
+  % Inspect only local input/backend keys; never reparse the whole axis.
+  \let\qpp@priorboxstyle\qpp@boxstyle
+  \let\qpp@selectedinput\qpp@input
+  \let\qpp@selectedcontour\qpp@contourbackend
+  \if\relax\detokenize{#7}\relax\else\qpp@checkaxiskeys{#2}\fi\qpp@seriesinput{#2}
+  \ifx\qpp@selectedinput\qpp@auto
+    \qpp@detect{#4}%
+  \else
+    \let\qpp@detected\qpp@selectedinput
+  \fi
+  \def\qpp@boxseriesstyle{}%
+  \def\qpp@statextras{}%
+  \ifcsname qpp@dimension@#1\endcsname\else
+    \def\qpp@statextras{/pgfplots/quickplots/coordinate values}%
+  \fi
+  \ifx\qpp@kind\qpp@stat@histogram\def\qpp@statextras{/pgfplots/quickplots/hist extras}\fi
+  \ifx\qpp@kind\qpp@stat@box\def\qpp@statextras{/pgfplots/quickplots/box annotations hook}\fi
+  \ifx\qpp@kind\qpp@stat@box
+    \edef\qpp@boxseriesstyle{/pgfplots/quickplots/box series mode,/pgfplots/quickplots/box selected=\qpp@boxstyle,/pgfplots/quickplots/box appearance/\qpp@boxstyle}%
+  \fi
+  \let\qpp@boxstyle\qpp@priorboxstyle
+  \qpp@uncprepare{#1}{#2}{#3}{#4}%
+  % Standalone style keeps its primary colour. Composable series instead
+  % use the active axis cycle unless the user has opted out.
+  \def\qpp@linestyle{line}%
+  \def\qpp@typestyle{type}%
+  \def\qpp@rawstyle{}%
+  \if\relax\detokenize{#7}\relax\else
+    \ifx\qpp@theme\qpp@plain\else
+      \ifx\qpp@cyclepolicy\qpp@off\else
+        \def\qpp@linestyle{cycled line}%
+        \def\qpp@typestyle{cycled type}%
+        \if\qpp@cycleactive0\relax\qpp@rawcycle\fi
+      \fi
+    \fi
+  \fi
+  \def\qpp@contourkind{contour}%
+  \def\qpp@backendstyle{}%
+  \ifx\qpp@kind\qpp@contourkind\edef\qpp@backendstyle{/pgfplots/quickplots/contour handler/\qpp@selectedcontour}\fi
+  % Compose defaults first, then the user plot keys (last key wins).
+  % Protect user tokens against expansion until PGFPlots consumes them.
+  \edef\qpp@style{\unexpanded{#7},\unexpanded\expandafter{\qpp@rawstyle},
+    /pgfplots/quickplots/\qpp@linestyle/\qpp@theme/.try,
+    /pgfplots/quickplots/type/#1,\qpp@backendstyle,
+    /pgfplots/quickplots/\qpp@typestyle/#1/\qpp@theme/.try,\qpp@boxseriesstyle,\unexpanded\expandafter{\qpp@uncstyle},/pgfplots/quickplots/apply error caps,/pgfplots/quickplots/apply decorations={#1},\unexpanded{#2},\qpp@statextras}%
+  \ifcsname qpp@dimension@#1\endcsname\def\qpp@dimension{3}\else\def\qpp@dimension{2}\fi
+  \def\qpp@labeltail{#6}%
+  \csname qpp@render@\qpp@detected\endcsname{#3}{#4}{#5}%
+}
+% =====================================================================
+% 8. Direct labels and standalone axes
+% =====================================================================
+% Optional user-wide TikZ node customization, local within a TeX group.
+\tikzset{quickplots label/.style={}}
+\def\qpp@labelbar{bar}
+% Labels for box plots use the native median drawing hook, not the outlier path.
+% The second boxplot box coordinate selects the positive edge of the box.
+\pgfplotsset{
+  quickplots/box label coordinate/.style={
+    boxplot/draw/median/.append code={%
+      \coordinate (quickplots-end) at (boxplot box cs:\pgfplotsboxplotvalue{median},1);}},
+  quickplots/box label/.style={
+    boxplot/draw/median/.append code={%
+      \node[anchor=south west,font=\small,inner sep=3pt,text opacity=1,quickplots label]
+        at (boxplot box cs:\pgfplotsboxplotvalue{median},1) {#1};}},
+}
+% Standalone arguments: kind, axis keys, plot keys, table keys,
+% input, path tail, label. Draw direct labels outside the axis clipping scope.
+\def\qpp@plot#1#2#3#4#5#6#7{%
+  \begingroup
+  \qpp@envtheme{#2}%
+  \def\qpp@boxaxisextra{}%
+  \def\qpp@kind{#1}%
+  \ifx\qpp@kind\qpp@stat@box
+    \begingroup\qpp@seriesinput{#2}\qpp@seriesinput{#3}%
+      \edef\qpp@tmp{\endgroup\def\noexpand\qpp@standboxstyle{\qpp@boxstyle}}\qpp@tmp
+    \def\qpp@boxaxisextra{quickplots/box standalone axis}%
+  \fi
+  \qpp@picture{#2}{%
+    \begin{axis}[quickplots/default scale,/pgfplots/quickplots/axis/\qpp@theme,
+        /pgfplots/quickplots/axis type/#1/.try,
+        /pgfplots/quickplots/axis type/#1/\qpp@theme/.try,quickplots/legend defaults,\qpp@boxaxisextra,#2]%
+      \if\relax\detokenize{#7}\relax
+        \qpp@series{#1}{#3}{#4}{#5}{#6}{}{}%
+      \else
+        \def\qpp@labelkind{#1}%
+        \ifx\qpp@labelkind\qpp@stat@box
+          \qpp@series{#1}{#3,quickplots/box label coordinate}{#4}{#5}{#6}{}{}%
+        \else
+          \qpp@series{#1}{#3}{#4}{#5}{coordinate[pos=1] (quickplots-end)#6}{}{}%
+        \fi
+      \fi
+    \end{axis}%
+    \if\relax\detokenize{#7}\relax\else%
+      \def\qpp@labelkind{#1}%
+      \ifx\qpp@labelkind\qpp@stat@box
+        \node[anchor=south west,font=\small,inner sep=3pt,quickplots label] at (quickplots-end) {#7};%
+      \else\ifx\qpp@labelkind\qpp@labelbar
+        \node[anchor=south west,font=\small,inner sep=3pt,quickplots label] at (quickplots-end) {#7};%
+      \else
+        \node[anchor=west,font=\small,inner sep=3pt,quickplots label] at (quickplots-end) {#7};%
+      \fi\fi
+    \fi%
+  }%
+  \endgroup
+}
+% =====================================================================
+% 9. Native input adapters
+% =====================================================================
+% Expand the style list before PGFPlots parses its comma-separated keys.
+\def\qpp@addplot{\expandafter\qpp@addplot@aux\expandafter{\qpp@style}}
+\def\qpp@addplot@aux#1{%
+  \ifnum\qpp@dimension=3\relax
+    \expandafter\qpp@addplot@three
+  \else
+    \expandafter\qpp@addplot@two
+  \fi{#1}%
+}
+\def\qpp@addplot@three#1{\addplot3+[#1]}
+\def\qpp@addplot@two#1{\addplot+[#1]}
+\def\qpp@render@parametric#1#2#3{%
+  \ifx\qpp@fallback\qpp@samplemode
+    \PackageError{quickplots}{Parametric expressions are not statistical samples}{Use samples or a table.}%
+  \else\qpp@addplot #2#3\qpp@labeltail;\fi}
+\def\qpp@render@coordinates#1#2#3{%
+  \qpp@addplot coordinates {#2}#3\qpp@labeltail;%
+}
+\def\qpp@render@expression#1#2#3{%
+  \ifx\qpp@fallback\qpp@samplemode
+    \PackageError{quickplots}{Expressions are not statistical samples}{Use samples or a table.}%
+  \else
+    \qpp@addplot {#2}#3\qpp@labeltail;%
+  \fi
+}
+\def\qpp@render@table#1#2#3{%
+  \qpp@tabledefaults{#2}%
+  \edef\qpp@tablekeys{\unexpanded\expandafter{\qpp@tablekeys},\unexpanded\expandafter{\qpp@unctable}}%
+  \expandafter\qpp@table@aux\expandafter{\qpp@tablekeys}{#1}{#2}{#3}%
+}
+\def\qpp@table@aux#1#2#3#4{%
+  \expandafter\qpp@table@do\expandafter{\qpp@statkeys}{#1}{#2}{#3}{#4}%
+}
+\def\qpp@table@do#1#2#3#4#5{%
+  \qpp@addplot table[#1,#2,#3] {#4}#5\qpp@labeltail;%
+}
+\def\qpp@render@samples#1#2#3{%
+  \ifx\qpp@fallback\qpp@samplemode
+    \def\qpp@data{}%
+    \@for\qpp@sample:=#2\do{%
+      \edef\qpp@data{\qpp@data(0,\qpp@sample)}%
+    }%
+    \ifx\qpp@data\@empty
+      \PackageError{quickplots}{Empty sample list}{Supply comma-separated numerical observations.}%
+    \else
+      \expandafter\qpp@samplecoords\expandafter{\qpp@data}{#3}%
+    \fi
+  \else
+    \PackageError{quickplots}{Raw samples require histogram or boxplot}{Use coordinates or a table.}%
+  \fi
+}
+\def\qpp@samplecoords#1#2{\qpp@render@coordinates{}{#1}{#2}}
+
+% =====================================================================
+% 10. Public commands: standalone and composable forms
+% =====================================================================
+% The '+' is a literal optional token, not part of the control sequence.
+% Standalone: [axis][plot][table]{data}; composable: +[plot][table]{data}.
+% Dispatch before parsing the remaining arguments; no catcode changes.
+\NewDocumentCommand{\qpp@standalone}{m O{} O{} O{} m}{%
+  \qpp@plot{#1}{#2}{#3}{#4}{#5}{}{}}
+\NewDocumentCommand{\qpp@standalonetwo}{m m O{} O{} O{} m O{}}{%
+  \qpp@plot{#1}{#3}{#4}{#5}{#6}{#2}{#7}}
+\def\qpp@inaxis#1{%
+  \ifx\addplot\pgfplots@addplot
+    #1%
+  \else
+    \PackageError{quickplots}{Composable plot requires an active PGFPlots axis}%
+      {Use the standalone command or put the + variant inside an axis, quickplots, or a groupplot panel.}%
+  \fi
+}
+\NewDocumentCommand{\qpp@composable}{m O{} O{} m}{%
+  \qpp@inaxis{\qpp@series{#1}{#2}{#3}{#4}{}{}{/pgfplots/quickplots/series type/#1/.try}}}
+\NewDocumentCommand{\qpp@composabletwo}{m m O{} O{} m O{}}{%
+  \qpp@inaxis{%
+    \if\relax\detokenize{#6}\relax
+      \qpp@series{#1}{#3}{#4}{#5}{#2}{}{/pgfplots/quickplots/series type/#1/.try}%
+    \else
+      \def\qpp@labelkind{#1}%
+      \ifx\qpp@labelkind\qpp@stat@box
+        \qpp@series{#1}{#3,quickplots/box label={#6}}{#4}{#5}{#2}{}{/pgfplots/quickplots/series type/#1/.try}%
+      \else\ifx\qpp@labelkind\qpp@labelbar
+        \qpp@series{#1}{#3}{#4}{#5}{node[pos=1,anchor=south west,font=\small,inner sep=3pt,text opacity=1,quickplots label]{#6}#2}{}{/pgfplots/quickplots/series type/#1/.try}%
+      \else
+        \qpp@series{#1}{#3}{#4}{#5}{node[pos=1,anchor=west,font=\small,inner sep=3pt,text opacity=1,quickplots label]{#6}#2}{}{/pgfplots/quickplots/series type/#1/.try}%
+      \fi\fi
+    \fi}}
+\NewDocumentCommand{\lineplot}{t3 t+}{%
+  \IfBooleanTF{#1}{\IfBooleanTF{#2}{\qpp@composable{linethree}}{\qpp@standalone{linethree}}}%
+    {\IfBooleanTF{#2}{\qpp@composabletwo{line}{}}{\qpp@standalonetwo{line}{}}}}
+\NewDocumentCommand{\areaplot}{t+}{\IfBooleanTF{#1}{\qpp@composabletwo{area}{\closedcycle}}{\qpp@standalonetwo{area}{\closedcycle}}}
+\def\qpp@declare#1#2{%
+  \NewDocumentCommand{#1}{t+}{\IfBooleanTF{##1}{\qpp@composable{#2}}{\qpp@standalone{#2}}}%
+}
+\def\qpp@declaretwo#1#2{%
+  \NewDocumentCommand{#1}{t+}{\IfBooleanTF{##1}{\qpp@composabletwo{#2}{}}{\qpp@standalonetwo{#2}{}}}%
+}
+\qpp@declaretwo{\smoothplot}{smooth}
+\qpp@declaretwo{\constantplot}{constant}
+\qpp@declaretwo{\barplot}{bar}
+\qpp@declaretwo{\stemplot}{stem}
+% combplot is a full-track plot (separate implementation below).
+\NewDocumentCommand{\scatterplot}{t3 t+}{%
+  \IfBooleanTF{#1}{\IfBooleanTF{#2}{\qpp@composable{scatterthree}}{\qpp@standalone{scatterthree}}}%
+    {\IfBooleanTF{#2}{\qpp@composabletwo{scatter}{}}{\qpp@standalonetwo{scatter}{}}}}
+\qpp@declare{\lineplotthree}{linethree}
+\qpp@declare{\scatterplotthree}{scatterthree}
+\qpp@declare{\meshplot}{mesh}
+\qpp@declare{\surfaceplot}{surface}
+\qpp@declare{\surfplot}{surface}
+\qpp@declare{\contourplot}{contour}
+\qpp@declare{\filledcontourplot}{filledcontour}
+\qpp@declaretwo{\histogram}{histogram}
+\qpp@declaretwo{\boxplot}{box}
+
+% =====================================================================
+% Piecewise functions: one logical series, explicit interval endpoints.
+% =====================================================================
+\providecommand\piece[5]{\PackageError{quickplots}{Piece record outside piecewiseplot}{Use inside \string\piecewiseplot.}}
+\newcount\qpp@pieceid
+\tikzset{quickplots endpoint/.style={circle,draw,solid,inner sep=0pt,outer sep=0pt,minimum size=4pt,line width=.65pt,draw opacity=1,fill opacity=1}}
+\def\qpp@piece@endpoint#1#2#3#4{%
+  \def\qpp@flag{#1}\def\qpp@closed{closed}\def\qpp@open{open}\def\qpp@noendpoint{none}%
+  \ifx\qpp@flag\qpp@closed
+    \node[quickplots endpoint,draw=#4,fill=#4] at (#2) {};%
+  \else\ifx\qpp@flag\qpp@open
+    \node[quickplots endpoint,draw=#4,fill=#3] at (#2) {};%
+  \else\ifx\qpp@flag\qpp@noendpoint\else
+    \PackageError{quickplots}{Unknown piece endpoint `#1'}{Use open, closed, or none.}%
+  \fi\fi\fi}
+% Register open markers before closed markers, so an included endpoint at
+% a continuous join is never hidden by the neighbouring open marker.
+\ExplSyntaxOn
+\tl_new:N \l__qpp_piece_open_tl
+\tl_new:N \l__qpp_piece_closed_tl
+\cs_new_protected:Npn \qpp@piece@reset {\tl_clear:N\l__qpp_piece_open_tl\tl_clear:N\l__qpp_piece_closed_tl}
+\cs_new_protected:Npn \qpp@piece@queue #1#2#3#4 {
+  \str_case:nnF{#1}{
+    {open}{\tl_put_right:Nx\l__qpp_piece_open_tl{\exp_not:N\qpp@piece@endpoint{open}{#2}{#3}{#4}}}
+    {closed}{\tl_put_right:Nx\l__qpp_piece_closed_tl{\exp_not:N\qpp@piece@endpoint{closed}{#2}{#3}{#4}}}
+    {none}{}
+  }{\PackageError{quickplots}{Unknown~piece~endpoint~`#1'}{Use~open,~closed,~or~none.}}
+}
+\cs_new_protected:Npn \qpp@piece@flush {
+  \use:e{\exp_not:N\pgfplotsextra{\exp_not:V\l__qpp_piece_open_tl\exp_not:V\l__qpp_piece_closed_tl}}
+}
+\ExplSyntaxOff
+\def\qpp@piece@savecolor#1{%
+  \begin{scope}[current plot style]\begingroup\globalcolorstrue\colorlet{#1}{.}\endgroup\end{scope}}
+\def\qpp@piece@stop{\qpp@piece@stop}
+\def\qpp@piece@parse#1{%
+  \ifx#1\qpp@piece@stop
+    \let\qpp@piece@next\qpp@piece@flush
+  \else
+    \ifx#1\piece\let\qpp@piece@next\qpp@piece@record
+    \else\PackageError{quickplots}{Expected a piece record}{Use \string\piece{expression}{left}{right}{open/closed}{open/closed}.}\let\qpp@piece@next\qpp@piece@discard\fi
+  \fi\qpp@piece@next}
+\long\def\qpp@piece@discard#1\qpp@piece@stop{}
+\def\qpp@piece@record#1#2#3#4#5{%
+  \def\qpp@pieceexpr{#1}\def\qpp@pieceleft{#2}\def\qpp@pieceright{#3}%
+  \def\qpp@pieceleftflag{#4}\def\qpp@piecerightflag{#5}%
+  \pgfutil@ifnextchar\qpp@piece@stop{\qpp@piece@draw{}}{\qpp@piece@draw{forget plot}}}
+\def\qpp@piece@draw#1{%
+  \global\advance\qpp@pieceid\@ne
+  \edef\qpp@piecename{qpp-piece-\the\qpp@pieceid}%
+  \qpp@box@paper
+  \edef\qpp@piecepaper{white}%
+  \ifcsname qpp@boxpaper@\qpp@theme\endcsname\edef\qpp@piecepaper{\csname qpp@boxpaper@\qpp@theme\endcsname}\fi
+  \edef\qpp@pieceopts{\unexpanded\expandafter{\qpp@pieceplotopts},domain=\qpp@pieceleft:\qpp@pieceright,quickplots/value clearance=3pt,mark=none,#1,%
+    execute at end plot visualization/.add={}{\noexpand\qpp@piece@savecolor{\qpp@piecename-color}}}%
+  \edef\qpp@piececall{\noexpand\qpp@series{line}{\unexpanded\expandafter{\qpp@pieceopts},quickplots/input=expression}{}%
+    {\unexpanded\expandafter{\qpp@pieceexpr}}{coordinate[pos=0] (\qpp@piecename-l) coordinate[pos=1] (\qpp@piecename-r)}{}%
+    {\unexpanded\expandafter{\qpp@pieceextra}}}%
+  \edef\qpp@piecequeue{\noexpand\qpp@piece@queue{\qpp@pieceleftflag}{\qpp@piecename-l}{\qpp@piecepaper}{\qpp@piecename-color}%
+    \noexpand\qpp@piece@queue{\qpp@piecerightflag}{\qpp@piecename-r}{\qpp@piecepaper}{\qpp@piecename-color}}%
+  \qpp@piecequeue\qpp@piececall
+  \qpp@piece@parse}
+\long\def\qpp@piece@body#1#2#3{%
+  \qpp@piece@reset\def\qpp@pieceplotopts{#1}\def\qpp@pieceextra{#2}%
+  % Only interpreted here, never during draft placeholder creation.
+  \qpp@piece@parse#3\qpp@piece@stop}
+\NewDocumentCommand{\piecewiseplot}{t+}{\IfBooleanTF{#1}{\qpp@piece@plus}{\qpp@piece@standalone}}
+\NewDocumentCommand{\qpp@piece@standalone}{O{} O{} m}{%
+  \begingroup\qpp@envtheme{#1}%
+  \qpp@picture{#1}{\begin{axis}[quickplots/default scale,/pgfplots/quickplots/axis/\qpp@theme,quickplots/legend defaults,#1]%
+    \qpp@piece@body{#2}{}{#3}\end{axis}}\endgroup}
+\NewDocumentCommand{\qpp@piece@plus}{O{} m}{%
+  \qpp@inaxis{\qpp@piece@body{#1}{/pgfplots/quickplots/series type/line/.try}{#2}}}
+
+% =====================================================================
+% v0.21.0: statistical scatter, KDE, ensembles, summaries, full-track combs,
+% and theme-aware inline graphics. This section does not patch native addplot.
+% The in-memory statistical engine requires LuaLaTeX; basic Quickplots does not.
+% =====================================================================
+% Optional Lua statistics engine is loaded only when a statistics command is invoked.
+\def\qpp@statpointcolor{quickplotsMONAITeal}
+\def\qpp@statcontourcolor{quickplotsMONAITeal}
+\def\qpp@statcentroidcolor{quickplotsMONAIAmber}
+\def\qpp@statmark{*}
+\def\qpp@statmarksize{1.8pt}
+\def\qpp@statsigma{1,2}
+\def\qpp@statprob{0.50,0.80,0.95}
+\def\qpp@statlevelkind{sigma}
+\def\qpp@statspread{ellipse}
+\def\qpp@statcentroid{true}
+\def\qpp@statfill{false}
+\def\qpp@statopacity{.12}
+\def\qpp@statlinewidth{.8pt}\def\qpp@statlinestyle{solid}
+\def\qpp@statsamples{45}
+\def\qpp@statbandwidth{}
+\def\qpp@statshowpoints{true}
+\def\qpp@enscolor{quickplotsMONAISlate}
+\def\qpp@ensopacity{.08}
+\def\qpp@enswidth{.45pt}\def\qpp@sumcolor{quickplotsMONAITeal}
+\def\qpp@sumcenter{median}
+\def\qpp@sumuncertainty{quantile}
+\def\qpp@sumquantiles{.16,.84}\def\qpp@sumbands{}
+\def\qpp@sumstyle{band}
+\def\qpp@combmin{}
+\def\qpp@combmax{}
+\def\qpp@combtrackcolor{quickplotsMONAIGrid}
+\def\qpp@bartrack{false}\def\qpp@baraligned{false}
+\pgfplotsset{
+  quickplots/centroid/.store in=\qpp@statcentroid,
+  quickplots/centroid color/.store in=\qpp@statcentroidcolor,
+  quickplots/centroid mark/.store in=\qpp@statmark,
+  quickplots/stat mark/.store in=\qpp@statmark,
+  quickplots/stat mark size/.store in=\qpp@statmarksize,
+  quickplots/stat point color/.store in=\qpp@statpointcolor,
+  quickplots/contour line color/.store in=\qpp@statcontourcolor,
+  quickplots/contour line width/.store in=\qpp@statlinewidth,
+  quickplots/contour line style/.store in=\qpp@statlinestyle,
+  quickplots/contour fill/.store in=\qpp@statfill,
+  quickplots/contour fill opacity/.store in=\qpp@statopacity,
+  quickplots/spread/.store in=\qpp@statspread,
+  quickplots/sigma levels/.code={\def\qpp@statsigma{#1}\def\qpp@statlevelkind{sigma}},
+  quickplots/probability levels/.code={\def\qpp@statprob{#1}\def\qpp@statlevelkind{probability}},
+  quickplots/kde samples/.store in=\qpp@statsamples,
+  quickplots/kde bandwidth/.store in=\qpp@statbandwidth,
+  quickplots/show points/.store in=\qpp@statshowpoints,
+  quickplots/ensemble color/.store in=\qpp@enscolor,
+  quickplots/ensemble opacity/.store in=\qpp@ensopacity,
+  quickplots/ensemble line width/.store in=\qpp@enswidth,
+  quickplots/summary color/.store in=\qpp@sumcolor,
+  quickplots/center/.store in=\qpp@sumcenter,
+  quickplots/summary uncertainty/.store in=\qpp@sumuncertainty,
+  quickplots/quantiles/.store in=\qpp@sumquantiles,
+  quickplots/quantile bands/.store in=\qpp@sumbands,
+  quickplots/uncertainty style/.store in=\qpp@sumstyle,
+  quickplots/comb min/.store in=\qpp@combmin,
+  quickplots/comb max/.store in=\qpp@combmax,
+  quickplots/comb line color/.store in=\qpp@combtrackcolor,
+  % A comb uses the horizontal category grid (not a line for every dot).
+  quickplots/axis type/comb/monai/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/comb/plain/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/comb/doumont/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/comb/bbc/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/comb/infographic/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/comb/textbook/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/comb/classicthesis/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/comb/dmol/.style={ymajorgrids=true,xmajorgrids=false},
+  quickplots/axis type/stats/monai/.style={grid=none,ymajorgrids=false,axis y line*=left,y axis line style={draw=quickplotsMONAIAxis,line width=.45pt}},
+  quickplots/axis type/kde/monai/.style={grid=none,ymajorgrids=false,axis y line*=left,y axis line style={draw=quickplotsMONAIAxis,line width=.45pt}},
+  quickplots/axis type/hbar/monai/.style={grid=none,ymajorgrids=false,axis y line*=left,y axis line style={draw=quickplotsMONAIAxis,line width=.45pt}},
+}
+\def\qpp@stat@probability{probability}
+\ExplSyntaxOn
+\cs_new_protected:Npn \__qpp_stat_markcheck:nn #1#2 {
+  \str_if_eq:nnT {#1}{mark}{\def\qpp@statmark{#2}}
+}
+\cs_new_protected:Npn \qpp@stat@markscan #1 {
+  \keyval_parse:NNn \__qpp_ignore_key:n \__qpp_stat_markcheck:nn {#1}
+}
+\ExplSyntaxOff
+\def\qpp@statlabels{false}
+\def\qpp@stat@applyoptions#1{%
+  \qpp@stat@markscan{#1}%
+  \pgfplotsset{#1}%
+  \def\qpp@statlabels{false}%
+  \def\qpp@stat@yes{true}%
+  \ifx\qpp@annotate\qpp@stat@yes\def\qpp@statlabels{true}\fi
+  \ifx\qpp@annotate\qpp@auto\def\qpp@statlabels{true}\fi
+}
+\def\qpp@stat@invoke#1#2#3{%
+  \def\qpp@baraligned{false}%
+  \pgfplotsset{#2}%
+  \def\qpp@stataligned{false}%
+  \def\qpp@stat@al{aligned}%
+  \ifx\qpp@annotate\qpp@stat@al\def\qpp@stataligned{true}\fi
+  \qpp@stat@applyoptions{#2}%
+  \def\qpp@stat@kind{#1}\def\qpp@stat@kde{kde}%
+  \def\qpp@stat@ensemble{ensemble}\def\qpp@stat@summary{summary}%
+  \ifx\qpp@stat@kind\qpp@stat@ensemble
+    \let\qpp@statopacity\qpp@ensopacity\let\qpp@statlinewidth\qpp@enswidth
+  \fi
+  \ifx\qpp@stat@kind\qpp@stat@summary\let\qpp@enscolor\qpp@sumcolor\fi
+  \ifx\qpp@stat@kind\qpp@stat@kde\def\qpp@statlevelkind{probability}\fi
+  \ifdefined\directlua
+    \directlua{quickplots_stats = quickplots_stats or require("quickplots-stats"); quickplots_stats["#1"]("\luaescapestring{\detokenize{#3}}",{
+      pointcolor="\luaescapestring{\qpp@statpointcolor}",
+      contourcolor="\luaescapestring{\qpp@statcontourcolor}",
+      centercolor="\luaescapestring{\qpp@statcentroidcolor}",
+      mark="\luaescapestring{\qpp@statmark}",marksize="\luaescapestring{\qpp@statmarksize}",
+      levels="\luaescapestring{\ifx\qpp@statlevelkind\qpp@stat@probability\qpp@statprob\else\qpp@statsigma\fi}",
+      levelkind="\luaescapestring{\qpp@statlevelkind}",
+      centroid="\luaescapestring{\qpp@statcentroid}",spread="\luaescapestring{\qpp@statspread}",
+      fill="\luaescapestring{\qpp@statfill}",opacity="\luaescapestring{\qpp@statopacity}",
+      width="\luaescapestring{\qpp@statlinewidth}",linestyle="\luaescapestring{\qpp@statlinestyle}",labels="\luaescapestring{\qpp@statlabels}",
+      samples="\luaescapestring{\qpp@statsamples}",bandwidth="\luaescapestring{\qpp@statbandwidth}",
+      points="\luaescapestring{\qpp@statshowpoints}",
+      color="\luaescapestring{\qpp@enscolor}",
+      trackcolor="\luaescapestring{\qpp@combtrackcolor}",
+      track="\luaescapestring{\qpp@bartrack}",aligned="\luaescapestring{\qpp@stataligned}",
+      min="\luaescapestring{\qpp@combmin}",max="\luaescapestring{\qpp@combmax}",
+      center="\luaescapestring{\qpp@sumcenter}",uncertainty="\luaescapestring{\qpp@sumuncertainty}",
+      quantiles="\luaescapestring{\qpp@sumquantiles}",bands="\luaescapestring{\qpp@sumbands}",style="\luaescapestring{\qpp@sumstyle}",
+      --[[ keeping other defaults internal to each kind ]]
+    })}%
+  \else
+    \PackageError{quickplots}{#1 requires LuaLaTeX}{Use LuaLaTeX for in-memory statistical and full-track plotting.}%
+  \fi
+}
+\def\qpp@hbaraxisopts{}%
+\def\qpp@stat@standalone#1#2#3#4#5{%
+  \begingroup
+  \def\qpp@stkind{#1}\def\qpp@sthbar{hbar}%
+  \def\qpp@hbaraxisopts{}%
+  \ifx\qpp@stkind\qpp@sthbar\ifdefined\directlua
+     \directlua{quickplots_stats = quickplots_stats or require("quickplots-stats"); quickplots_stats.hbar_prepare("\luaescapestring{\detokenize{#5}}")}%
+  \fi\fi
+    \qpp@envtheme{#2}%
+    \qpp@picture{#2}{%
+      \edef\qpp@beginstat{\noexpand\begin{axis}[quickplots/default scale,/pgfplots/quickplots/axis/\qpp@theme,
+        /pgfplots/quickplots/axis type/#1/\qpp@theme/.try,quickplots/legend defaults,\qpp@hbaraxisopts,\unexpanded{#2}]}%
+      \qpp@beginstat%
+        \def\qpp@stat@kind{#1}\def\qpp@stat@stats{stats}\ifx\qpp@stat@kind\qpp@stat@stats \qpp@stat@invoke{scatter}{#3}{#5}\else \qpp@stat@invoke{#1}{#3}{#5}\fi%
+      \end{axis}}%
+  \endgroup
+}
+\def\qpp@stat@plus#1#2#3#4{%
+  \qpp@inaxis{\qpp@stat@invoke{#1}{#2}{#4}}%
+}
+\NewDocumentCommand{\qpp@stat@single}{m O{} O{} O{} m}{\qpp@stat@standalone{#1}{#2}{#3}{#4}{#5}}
+\NewDocumentCommand{\qpp@stat@shared}{m O{} O{} m}{\qpp@stat@plus{#1}{#2}{#3}{#4}}
+\NewDocumentCommand{\statsscatterplot}{t+}{\IfBooleanTF{#1}{\qpp@stat@shared{scatter}}{\qpp@stat@single{stats}}}
+\NewDocumentCommand{\kdecontour}{t+}{\IfBooleanTF{#1}{\qpp@stat@shared{kde}}{\qpp@stat@single{kde}}}
+\NewDocumentCommand{\ensembleplot}{t+}{\IfBooleanTF{#1}{\qpp@stat@shared{ensemble}}{\qpp@stat@single{ensemble}}}
+\NewDocumentCommand{\summaryplot}{t+}{\IfBooleanTF{#1}{\qpp@stat@shared{summary}}{\qpp@stat@single{summary}}}
+\NewDocumentCommand{\combplot}{t+}{\IfBooleanTF{#1}{\qpp@stat@shared{comb}}{\qpp@stat@single{comb}}}
+% Existing vertical syntax is unchanged. For explicit horizontal mode,
+% dispatch through the category/track renderer for aligned labels.
+\ExplSyntaxOn
+\cs_new_protected:Npn \qpp@bar@single:nnnnn #1#2#3#4#5 {
+  \tl_if_in:nnTF {#1} {orientation=horizontal}
+    {\qpp@stat@standalone{hbar}{#1}{#2}{#3}{#4}}
+    {\qpp@plot{bar}{#1}{#2}{#3}{#4}{}{#5}}
+}
+\cs_new_protected:Npn \qpp@bar@dispatch #1#2#3#4#5 {\qpp@bar@single:nnnnn{#1}{#2}{#3}{#4}{#5}}
+\ExplSyntaxOff
+\NewDocumentCommand{\qpp@bar@single}{O{} O{} O{} m O{}}{\qpp@bar@dispatch{#1}{#2}{#3}{#4}{#5}}
+\NewDocumentCommand{\qpp@bar@shared}{O{} O{} m O{}}{\qpp@composabletwo{bar}{}[#1][#2]{#3}[#4]}
+\RenewDocumentCommand{\barplot}{t+}{\IfBooleanTF{#1}{\qpp@bar@shared}{\qpp@bar@single}}
+% Tiny table graphics: no PGFPlots axis, lightweight TikZ, one shared numeric
+% scale (min/max). Arguments are [options]{value}.
+\pgfkeys{/quickplots/inline/.is family,/quickplots/inline,
+ width/.initial=3cm,height/.initial=7pt,min/.initial=0,max/.initial=100,
+ color/.initial=quickplotsMONAITeal,track color/.initial=quickplotsMONAIGrid,
+ mark/.initial=*,mark size/.initial=2.2pt}
+\NewDocumentCommand{\inlinebar}{O{}m}{%
+ \begingroup\pgfkeys{/quickplots/inline,#1}%
+ \pgfmathsetmacro{\qpp@inlinefraction}{max(0,min(1,(#2-\pgfkeysvalueof{/quickplots/inline/min})/max(.000001,\pgfkeysvalueof{/quickplots/inline/max}-\pgfkeysvalueof{/quickplots/inline/min})))}%
+ \begin{tikzpicture}[baseline=-.5ex]
+  \path[use as bounding box] (0,0) rectangle (\pgfkeysvalueof{/quickplots/inline/width},\pgfkeysvalueof{/quickplots/inline/height});
+  \fill[\pgfkeysvalueof{/quickplots/inline/track color}] (0,0) rectangle (\pgfkeysvalueof{/quickplots/inline/width},\pgfkeysvalueof{/quickplots/inline/height});
+  \fill[\pgfkeysvalueof{/quickplots/inline/color}] (0,0) rectangle ({\qpp@inlinefraction*\pgfkeysvalueof{/quickplots/inline/width}},\pgfkeysvalueof{/quickplots/inline/height});
+ \end{tikzpicture}\endgroup}
+\NewDocumentCommand{\inlinecomb}{O{}m}{%
+ \begingroup\pgfkeys{/quickplots/inline,#1}%
+ \pgfmathsetmacro{\qpp@inlinefraction}{max(0,min(1,(#2-\pgfkeysvalueof{/quickplots/inline/min})/max(.000001,\pgfkeysvalueof{/quickplots/inline/max}-\pgfkeysvalueof{/quickplots/inline/min})))}%
+ \begin{tikzpicture}[baseline=-.5ex]
+  \path[use as bounding box] (0,0) rectangle (\pgfkeysvalueof{/quickplots/inline/width},\pgfkeysvalueof{/quickplots/inline/height});
+  \draw[\pgfkeysvalueof{/quickplots/inline/track color},line width=.7pt] (0,{.5*\pgfkeysvalueof{/quickplots/inline/height}}) -- (\pgfkeysvalueof{/quickplots/inline/width},{.5*\pgfkeysvalueof{/quickplots/inline/height}});
+  \node[inner sep=0pt] at ({\qpp@inlinefraction*\pgfkeysvalueof{/quickplots/inline/width}},{.5*\pgfkeysvalueof{/quickplots/inline/height}})
+   {\tikz\fill[\pgfkeysvalueof{/quickplots/inline/color}] (0,0) circle[radius=\pgfkeysvalueof{/quickplots/inline/mark size}];};
+ \end{tikzpicture}\endgroup}
+
+
+% =====================================================================
+% v0.21.4: editorial annotation helpers for any PGFPlots axis.
+% The line and callout connectors remain within the plotting rectangle.
+% Usage: \qprefline[orientation=vertical]{2002}{Economic recession}
+%        \qpannotatepoint[direction=east]{(2003,37)}{Final year}
+%        \qpdoublearrow[arrow length=8pt,label side=right]{(1999,51)}{(2003,37)}{Decline}
+% Also usable inside native PGFPlots axis environments.
+% =====================================================================
+\usetikzlibrary{calc,arrows.meta}
+\pgfkeys{/quickplots/annotation/.is family,/quickplots/annotation,
+  orientation/.initial=horizontal,direction/.initial=right,
+  color/.initial=gray!70,line width/.initial=.65pt,
+  line style/.initial=solid,
+  text style/.style={font=\footnotesize,inner sep=2pt,text=black},
+  gap/.initial=7pt,
+  arrow length/.initial=9pt,label side/.initial=right,
+  arrow direction/.is choice,
+  arrow direction/outward/.code={\def\qpp@ann@arrowdirection{outward}},
+  arrow direction/inward/.code={\def\qpp@ann@arrowdirection{inward}},
+  arrow direction/.default=outward,
+  arrows/.initial={Stealth[length=3pt,width=3pt]}}
+\pgfkeys{/quickplots/annotation/arrow direction=outward}
+% Convert parenthesized coordinate data to the native axis coordinate system.
+\def\qpp@ann@coordinate(#1,#2){(axis cs:#1,#2)}
+% Freeze the gap dimension before the surrounding TeX group closes.
+% PGFPlots may defer node placement until axis finalization.
+\def\qpp@ann@labelnode#1#2#3#4{%
+  \edef\qpp@ann@frozenlabel{\noexpand\node[anchor=#1,/quickplots/annotation/text style]
+    at ([#2\pgfkeysvalueof{/quickplots/annotation/gap}]#3) {\unexpanded{#4}};}%
+  \qpp@ann@frozenlabel
+}
+\NewDocumentCommand{\qprefline}{O{} m m}{%
+  \begingroup
+    \pgfkeys{/quickplots/annotation,#1}%
+    \edef\qpp@ann@drawopts{\pgfkeysvalueof{/quickplots/annotation/color},line width=\pgfkeysvalueof{/quickplots/annotation/line width},\pgfkeysvalueof{/quickplots/annotation/line style}}%
+    \edef\qpp@reforientation{\pgfkeysvalueof{/quickplots/annotation/orientation}}%
+    \def\qpp@horizontal{horizontal}%
+    \coordinate (qpp-reference-bl) at (rel axis cs:0,0);%
+    \coordinate (qpp-reference-tr) at (rel axis cs:1,1);%
+    \ifx\qpp@reforientation\qpp@horizontal
+      \coordinate (qpp-reference-value) at (axis cs:\pgfkeysvalueof{/pgfplots/xmin},#2);%
+      \coordinate (qpp-reference-a) at (qpp-reference-bl |- qpp-reference-value);%
+      \coordinate (qpp-reference-b) at (qpp-reference-tr |- qpp-reference-value);%
+      \expandafter\draw\expandafter[\qpp@ann@drawopts] (qpp-reference-a)--(qpp-reference-b);%
+      \if\relax\detokenize{#3}\relax\else
+        \qpp@ann@labelnode{south east}{yshift=}{qpp-reference-b}{#3}%
+      \fi
+    \else
+      \coordinate (qpp-reference-value) at (axis cs:#2,\pgfkeysvalueof{/pgfplots/ymin});%
+      \coordinate (qpp-reference-a) at (qpp-reference-bl -| qpp-reference-value);%
+      \coordinate (qpp-reference-b) at (qpp-reference-tr -| qpp-reference-value);%
+      \expandafter\draw\expandafter[\qpp@ann@drawopts] (qpp-reference-a)--(qpp-reference-b);%
+      \if\relax\detokenize{#3}\relax\else
+        \qpp@ann@labelnode{south}{yshift=}{qpp-reference-b}{#3}%
+      \fi
+    \fi
+  \endgroup
+}
+\NewDocumentCommand{\qpannotatepoint}{O{} m m}{%
+  \pgfplotsset{clip=false}% permit the outside annotation text
+  \begingroup
+  \pgfkeys{/quickplots/annotation,#1}%
+  \edef\qpp@ann@drawopts{\pgfkeysvalueof{/quickplots/annotation/color},line width=\pgfkeysvalueof{/quickplots/annotation/line width},\pgfkeysvalueof{/quickplots/annotation/line style}}%
+  \coordinate (qpp-callout-p) at \expandafter\qpp@ann@coordinate#2;%
+  \coordinate (qpp-callout-axis-east) at (rel axis cs:1,0);%
+  \coordinate (qpp-callout-axis-west) at (rel axis cs:0,0);%
+  \coordinate (qpp-callout-axis-north) at (rel axis cs:0,1);%
+  \coordinate (qpp-callout-axis-south) at (rel axis cs:0,0);%
+  \edef\qpp@calloutdir{\pgfkeysvalueof{/quickplots/annotation/direction}}%
+  \def\qpp@east{east}\def\qpp@west{west}\def\qpp@north{north}%
+  \def\qpp@right{right}\def\qpp@left{left}\def\qpp@up{up}\def\qpp@down{down}%
+  \ifx\qpp@calloutdir\qpp@right\let\qpp@calloutdir\qpp@east\fi
+  \ifx\qpp@calloutdir\qpp@left\let\qpp@calloutdir\qpp@west\fi
+  \ifx\qpp@calloutdir\qpp@up\let\qpp@calloutdir\qpp@north\fi
+  \ifx\qpp@calloutdir\qpp@down\def\qpp@calloutdir{south}\fi
+  \ifx\qpp@calloutdir\qpp@east
+    \coordinate (qpp-callout-edge) at (qpp-callout-p -| qpp-callout-axis-east);%
+    \def\qpp@calloutshift{xshift}\def\qpp@calloutanchor{west}%
+  \else\ifx\qpp@calloutdir\qpp@west
+    \coordinate (qpp-callout-edge) at (qpp-callout-p -| qpp-callout-axis-west);%
+    \def\qpp@calloutshift{xshift}\def\qpp@calloutanchor{east}%
+  \else\ifx\qpp@calloutdir\qpp@north
+    \coordinate (qpp-callout-edge) at (qpp-callout-p |- qpp-callout-axis-north);%
+    \def\qpp@calloutshift{yshift}\def\qpp@calloutanchor{south}%
+  \else
+    \coordinate (qpp-callout-edge) at (qpp-callout-p |- qpp-callout-axis-south);%
+    \def\qpp@calloutshift{yshift}\def\qpp@calloutanchor{north}%
+  \fi\fi\fi
+  % Connector ends at or just before the plot boundary, never outside it.
+  \expandafter\draw\expandafter[\qpp@ann@drawopts,shorten <=1.6pt,shorten >=1.6pt]
+    (qpp-callout-p)--(qpp-callout-edge);%
+  \ifx\qpp@calloutdir\qpp@east
+    \qpp@ann@labelnode{west}{xshift=}{qpp-callout-edge}{#3}%
+  \else\ifx\qpp@calloutdir\qpp@west
+    \qpp@ann@labelnode{east}{xshift=-}{qpp-callout-edge}{#3}%
+  \else\ifx\qpp@calloutdir\qpp@north
+    \qpp@ann@labelnode{south}{yshift=}{qpp-callout-edge}{#3}%
+  \else
+    \qpp@ann@labelnode{north}{yshift=-}{qpp-callout-edge}{#3}%
+  \fi\fi\fi
+  \endgroup
+}
+% Two short strokes whose arrow tips are anchored at the specified
+% interval endpoints. arrow direction=outward (default) places the shafts
+% inside the interval; =inward places the shafts outside the interval.
+% The physical arrow length is independent of axis scaling.
+\NewDocumentCommand{\qpdoublearrow}{O{} m m m}{%
+  \begingroup
+  \pgfkeys{/quickplots/annotation,#1}%
+  \coordinate (qpp-arrow-a) at \expandafter\qpp@ann@coordinate#2;%
+  \coordinate (qpp-arrow-b) at \expandafter\qpp@ann@coordinate#3;%
+  \edef\qpp@ann@coorda{\noexpand\coordinate (qpp-arrow-a-in) at ($(qpp-arrow-a)!\pgfkeysvalueof{/quickplots/annotation/arrow length}!(qpp-arrow-b)$);}%
+  \edef\qpp@ann@coordb{\noexpand\coordinate (qpp-arrow-b-in) at ($(qpp-arrow-b)!\pgfkeysvalueof{/quickplots/annotation/arrow length}!(qpp-arrow-a)$);}%
+  \qpp@ann@coorda\qpp@ann@coordb
+  \def\qpp@ann@inward{inward}%
+  \ifx\qpp@ann@arrowdirection\qpp@ann@inward
+    % Keep tips at the passed points; extend shafts away from interval.
+    \edef\qpp@ann@coordaout{\noexpand\coordinate (qpp-arrow-a-stem) at ($(qpp-arrow-a)!-\pgfkeysvalueof{/quickplots/annotation/arrow length}!(qpp-arrow-b)$);}%
+    \edef\qpp@ann@coordbout{\noexpand\coordinate (qpp-arrow-b-stem) at ($(qpp-arrow-b)!-\pgfkeysvalueof{/quickplots/annotation/arrow length}!(qpp-arrow-a)$);}%
+    \qpp@ann@coordaout\qpp@ann@coordbout
+  \else
+    \coordinate (qpp-arrow-a-stem) at (qpp-arrow-a-in);%
+    \coordinate (qpp-arrow-b-stem) at (qpp-arrow-b-in);%
+  \fi
+  \edef\qpp@ann@drawopts{\pgfkeysvalueof{/quickplots/annotation/color},line width=\pgfkeysvalueof{/quickplots/annotation/line width},\pgfkeysvalueof{/quickplots/annotation/line style},-{\pgfkeysvalueof{/quickplots/annotation/arrows}}}%
+  \expandafter\draw\expandafter[\qpp@ann@drawopts]
+    (qpp-arrow-a-stem)--(qpp-arrow-a);%
+  \expandafter\draw\expandafter[\qpp@ann@drawopts]
+    (qpp-arrow-b-stem)--(qpp-arrow-b);%
+  \if\relax\detokenize{#4}\relax\else
+    \edef\qpp@ann@side{\pgfkeysvalueof{/quickplots/annotation/label side}}%
+    \def\qpp@ann@left{left}\def\qpp@ann@above{above}\def\qpp@ann@below{below}%
+    \ifx\qpp@ann@side\qpp@ann@left
+      \qpp@ann@labelnode{east}{xshift=-}{qpp-arrow-a}{#4}%
+    \else\ifx\qpp@ann@side\qpp@ann@above
+      \qpp@ann@labelnode{south east}{yshift=}{qpp-arrow-b}{#4}%
+    \else\ifx\qpp@ann@side\qpp@ann@below
+      \qpp@ann@labelnode{north east}{yshift=-}{qpp-arrow-b}{#4}%
+    \else
+      \qpp@ann@labelnode{west}{xshift=}{qpp-arrow-b}{#4}%
+    \fi\fi\fi
+  \fi
+  \endgroup
+}
+
+\endinput

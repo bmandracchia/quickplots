@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage[paperwidth=21cm,paperheight=12.8cm,margin=.6cm]{geometry}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=bbc,width=5.2cm,height=3.7cm}
+\pagestyle{empty}
+\begin{document}
+\centering
+\lineplot{(0,1) (1,3) (2,2) (3,5)}[Line]\hfill
+\smoothplot{(0,1) (1,3) (2,2) (3,5)}[Smooth]\hfill
+\constantplot{(0,1) (1,3) (2,2) (3,5)}[Constant]\par\medskip
+\barplot[ymin=0]{(1,1) (2,2) (3,4)}[Bars]\hfill
+\histogram[][hist={bins=4}]{1,1,2,2,3,4,4,4}[Histogram]\hfill
+\boxplot{1,1,2,2,3,4,4,4,16}[Box]\par\medskip
+\combplot[ymin=0]{(0,1) (1,3) (2,2) (3,5)}[Comb]\hfill
+\areaplot[ymin=0]{(0,1) (1,3) (2,2) (3,5)}[Area]\hfill
+\scatterplot{(0,1) (1,3) (2,2) (3,5)}[Scatter]\par
+\end{document}

@@ -1,0 +1,11 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=classicthesis,width=7.5cm,height=5cm}
+\begin {document}
+\lineplot[domain=0:4,xlabel={$x$},ylabel={$f(x)$}][
+    quickplots/band=.5,
+    quickplots/band opacity=.25,
+    samples=60
+]{x^2/2}
+\end {document}

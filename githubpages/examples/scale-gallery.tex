@@ -1,0 +1,13 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=textbook}
+\begin{document}
+\begin{quickgroups}[group style={group size=2 by 2,horizontal sep=1.6cm,vertical sep=1.2cm},width=6cm,height=4.5cm,domain=1:100]
+\nextgroupplot[title={Linear},quickplots/scale=linear]\lineplot+{x^2}
+\nextgroupplot[title={Semilog x},quickplots/scale=semilogx]\lineplot+{x^2}
+\nextgroupplot[title={Semilog y},quickplots/scale=semilogy]\lineplot+{x^2}
+\nextgroupplot[title={Log--log},quickplots/scale=loglog]\lineplot+{x^2}
+\end{quickgroups}
+\surfaceplot[title={Textbook: centred 3D axes},width=9cm,height=6.2cm,domain=-4:4,y domain=-4:4,samples=5,samples y=5,xtick=data,ytick=data,xlabel={$x$},ylabel={$y$},zlabel={$z$}]{x*y}
+\end{document}

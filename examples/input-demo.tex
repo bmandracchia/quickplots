@@ -1,0 +1,23 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=bbc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcommand{\demopanel}[3]{\begin{minipage}[t]{.48\linewidth}\centering
+{\sffamily\bfseries #1}\par\smallskip
+{\scriptsize\ttfamily\detokenize{#2}}\par\medskip
+#3\end{minipage}}
+\begin{document}
+{\sffamily\LARGE\bfseries quickplots / automatic input}\par\smallskip
+{\sffamily\small v0.17.4 --- six input examples, all using the same plotting interface.}\par\bigskip
+\demopanel{Coordinates}{\lineplot{(0,1) ...}}{\lineplot[width=7cm,height=4.8cm,xlabel={$x$},ylabel={$y$}]{(0,1) (1,3) (2,2) (3,5) (4,3)}}\hfill
+\demopanel{CSV file}{\lineplot{tests/input-data.csv}}{\lineplot[width=7cm,height=4.8cm,xlabel={$x$},ylabel={$y$}]{tests/input-data.csv}}
+\par\bigskip
+\demopanel{Mathematical expression}{\smoothplot{exp(-x^2)}}{\smoothplot[width=7cm,height=4.8cm,domain=-3:3,xlabel={$x$},ylabel={$f(x)$}][samples=80]{exp(-x^2)}}\hfill
+\demopanel{Inline table}{\scatterplot{x y \\ ...}}{\scatterplot[width=7cm,height=4.8cm,xlabel={$x$},ylabel={$y$}]{x y \\ 0 .1 \\ 1 1.2 \\ 2 3.8 \\ 3 9.1 \\}}
+\par\bigskip
+\demopanel{Selected CSV column}{\histogram[][][y=Energy]{...}}{\histogram[width=7cm,height=4.8cm,xlabel={Energy},ylabel={Count}][hist={bins=4}][y=Energy]{tests/input-data.csv}}\hfill
+\demopanel{Raw observations}{\boxplot{1,2,2,4,5,16}}{\boxplot[width=7cm,height=4.8cm,ylabel={Energy}]{1,2,2,4,5,16}}
+\end{document}

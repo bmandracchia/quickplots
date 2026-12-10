@@ -1,0 +1,11 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai,width=7.5cm,height=5cm}
+\begin {document}
+\begin{quickplots}[domain=0:5,xlabel={Time},ylabel={Response}]
+    \lineplot+[quickplots/relative band=.12]{2*exp(-x)+.5}
+    \lineplot+[quickplots/band=.18]{2*exp(-.65*x)+.7}
+    \legend{Model A,Model B}
+\end{quickplots}
+\end {document}

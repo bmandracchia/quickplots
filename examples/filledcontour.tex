@@ -1,0 +1,8 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=classicthesis,width=7.5cm,height=5cm}
+\begin {document}
+\filledcontourplot[width=7cm,height=5cm,domain=-2:2]
+  [contour/number=12]{exp(-x^2-y^2)}
+\end {document}

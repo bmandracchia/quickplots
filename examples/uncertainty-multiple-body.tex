@@ -1,0 +1,5 @@
+\begin{quickplots}[domain=0:5,xlabel={Time},ylabel={Response}]
+    \lineplot+[quickplots/relative band=.12]{2*exp(-x)+.5}
+    \lineplot+[quickplots/band=.18]{2*exp(-.65*x)+.7}
+    \legend{Model A,Model B}
+\end{quickplots}

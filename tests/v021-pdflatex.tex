@@ -1,0 +1,10 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai}
+\begin{document}
+\lineplot[width=6cm,height=4cm]{(0,0)(1,1)(2,.5)}
+\stemplot[width=6cm,height=4cm]{(0,1)(1,2)(2,1.5)}
+\barplot[width=6cm,height=4cm]{(0,1)(1,2)(2,1.5)}
+\scatterplot[width=6cm,height=4cm]{(0,1)(1,2)(2,1.5)}
+\end{document}

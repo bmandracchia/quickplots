@@ -1,0 +1,22 @@
+\documentclass[10pt,a4paper,landscape]{article}
+\usepackage[margin=1cm]{geometry}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai,quickplots/values}
+\pagestyle{empty}
+\begin{document}
+\begin{quickgroups}[group style={group size=3 by 4,horizontal sep=1cm,vertical sep=1.35cm},width=7.8cm,height=3.9cm,enlargelimits=.18]
+\nextgroupplot[title=Line]\lineplot+{(1,2) (2,4) (3,3)}
+\nextgroupplot[title=Smooth]\smoothplot+{(1,2) (2,4) (3,3)}
+\nextgroupplot[title=Constant]\constantplot+{(1,2) (2,4) (3,3)}
+\nextgroupplot[title=Bar,ybar,ymin=0]\barplot+{(1,2) (2,4) (3,3)}
+\nextgroupplot[title=Horizontal bar,xbar,xmin=0]\barplot+{(2,1) (4,2) (3,3)}
+\nextgroupplot[title=Histogram,quickplots/axis preset=histogram]\histogram+[hist={bins=4}]{1,2,2,3,3,3,4,5,6}
+\nextgroupplot[title=Box,quickplots/axis preset=box,xtick={1},xticklabels={A},xmin=0,xmax=2]\boxplot+{1,2,2,3,4,5,6,9}
+\nextgroupplot[title=Stem,ymin=0]\stemplot+{(1,2) (2,4) (3,3)}
+\nextgroupplot[title=Area,ymin=0]\areaplot+{(1,2) (2,4) (3,3)}
+\nextgroupplot[title=Scatter]\scatterplot+{(1,2) (2,4) (3,3)}
+\nextgroupplot[title=Piecewise,samples=3]\piecewiseplot+{\piece{x+1}{0}{1}{closed}{open}\piece{4-x}{1}{2}{closed}{closed}}
+\nextgroupplot[title=Grouped bars,ybar,ymin=0]\barplot+{(1,2) (2,4) (3,3)}\barplot+{(1,3) (2,2) (3,5)}
+\end{quickgroups}
+\end{document}

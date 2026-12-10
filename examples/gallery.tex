@@ -1,0 +1,392 @@
+\documentclass[10pt,a4paper,landscape]{article}
+\usepackage[margin=1.25cm]{geometry}
+\usepackage{pgfplots}
+\usepgfplotslibrary{quickplots}
+\pgfplotsset{compat=1.18}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\pgfplotsset{quickplots/theme=plain}
+{\LARGE\bfseries quickplots / plain}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\newpage
+\pgfplotsset{quickplots/theme=doumont}
+{\LARGE\bfseries quickplots / doumont}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\newpage
+\pgfplotsset{quickplots/theme=bbc}
+{\LARGE\bfseries quickplots / bbc}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\newpage
+\pgfplotsset{quickplots/theme=infographic}
+{\LARGE\bfseries quickplots / infographic}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\newpage
+\pgfplotsset{quickplots/theme=textbook}
+{\LARGE\bfseries quickplots / textbook}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\newpage
+\pgfplotsset{quickplots/theme=classicthesis}
+{\LARGE\bfseries quickplots / classicthesis}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\newpage
+\pgfplotsset{quickplots/theme=dmol}
+{\LARGE\bfseries quickplots / dmol}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\newpage
+\pgfplotsset{quickplots/theme=monai}
+{\LARGE\bfseries quickplots / monai}\hfill {\small v0.20.0 --- nine plot types}\par\medskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Linear}\par\smallskip
+\lineplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Smooth}\par\smallskip
+\smoothplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Constant}\par\smallskip
+\constantplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Bar}\par\smallskip
+\barplot[width=7.6cm,height=4.75cm,ymin=0,xtick=data][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Histogram}\par\smallskip
+\histogram[width=7.6cm,height=4.75cm,ymin=0][hist={bins=6}]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Box plot}\par\smallskip
+\boxplot[width=7.6cm,height=4.75cm,xtick={1},xticklabels={Sample},ylabel={Value}][]{1,1.3,1.8,2,2.1,2.4,2.6,2.9,3,3.2,3.3,3.5,3.9,4.2,4.5,5,5.2,8.5}
+\end{minipage}
+\par\smallskip
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Comb}\par\smallskip
+\combplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Area}\par\smallskip
+\areaplot[width=7.6cm,height=4.75cm,ymin=0][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{.325\linewidth}\centering
+{\small\bfseries Scatter}\par\smallskip
+\scatterplot[width=7.6cm,height=4.75cm,][]{(0,1) (1,3) (2,2) (3,5) (4,3) (5,6)}
+\end{minipage}
+\par\smallskip
+\end{document}

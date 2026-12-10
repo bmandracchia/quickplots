@@ -1,0 +1,14 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=dmol,width=7.5cm,height=5cm}
+\begin {document}
+\lineplot[xlabel={$x$},ylabel={$f(x)$}][
+    quickplots/uncertainty=band
+]{
+    (1,2) +- (0,.25)
+    (2,3) +- (0,.6)
+    (3,5) +- (0,.4)
+    (4,4) +- (0,.5)
+}
+\end {document}

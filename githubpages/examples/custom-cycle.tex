@@ -1,0 +1,10 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=bbc,width=7.5cm,height=5cm}
+\begin {document}
+\begin{quickplots}[domain=0:3,cycle list={{purple},{teal}}]
+  \lineplot+{x^2}
+  \lineplot+[dashed]{2*x}
+\end{quickplots}
+\end {document}

@@ -1,0 +1,12 @@
+\documentclass [tikz,border=4pt]{standalone}
+\usepackage {pgfplots}
+\usepgfplotslibrary {quickplots}
+\pgfplotsset{compat=1.18,quickplots/theme=monai,width=7.5cm,height=5cm}
+\begin {document}
+\begin{quickplots}[width=8cm,height=5cm,xlabel=Epoch,ylabel=Prediction]
+  \ensembleplot+[quickplots/ensemble opacity=.11]{tests/ensemble-v021.csv}
+  \lineplot+[color=quickplotsMONAITeal,line width=1.6pt]
+    {(0,1.2) (1,1.5) (2,1.8) (3,2.0) (4,2.4)
+     (5,2.7) (6,2.95) (7,3.25) (8,3.40) (9,3.65)}
+\end{quickplots}
+\end {document}
